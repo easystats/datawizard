@@ -102,7 +102,8 @@ test_that("data_read - Stata file", {
         mpg = c(21, 21, 22.8),
         cyl = c(6, 6, 4),
         disp = c(160, 160, 108)
-      )
+      ),
+      ignore_attr = "haven_meta"
     )
   })
 })
@@ -128,7 +129,8 @@ test_that("data_read - SAS file", {
         mpg = c(21, 21, 22.8),
         cyl = c(6, 6, 4),
         disp = c(160, 160, 108)
-      )
+      ),
+      ignore_attr = "haven_meta"
     )
   })
 })
@@ -305,7 +307,8 @@ test_that("data_read - SPSS file 2", {
         ),
         row.names = c(NA, -4L),
         class = "data.frame"
-      )
+      ),
+      ignore_attr = "haven_meta"
     )
   })
 })

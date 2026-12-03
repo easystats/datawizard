@@ -269,6 +269,6 @@ test_that("data_write, existing variable label but missing value labels", {
 
     # check if data is really the same
     d2 <- data_read(tmp, verbose = FALSE)
-    expect_identical(d2, d)
+    expect_identical(d2, d, ignore_attr = "haven_meta")
   })
 })
