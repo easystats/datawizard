@@ -529,3 +529,33 @@ test_that("tell user about typos", {
     regex = "Following"
   )
 })
+
+
+test_that("works when unpivoted columns carry other attributes", {
+  d <- data.frame(id = 1:3, a = 4:6, b = 7:9)
+  attr(d$id, "format.stata") <- "%9.0g"
+  out <- data_to_long(d, select = c("a", "b"))
+  expect_identical(out$id, rep(1:3, each = 2))
+  expect_identical(out$value, c(4L, 7L, 5L, 8L, 6L, 9L))
+
+  # pivoting a single column keeps the attributes of the other columns
+  out <- data_to_long(d, select = "a")
+  expect_identical(attr(out$id, "format.stata"), "%9.0g")
+})
+
+
+test_that("works with data from data_read(convert_factors = FALSE)", {
+  skip_if_not_installed("haven")
+  d <- data_read(
+    system.file("examples", "iris.dta", package = "haven"),
+    convert_factors = FALSE,
+    verbose = FALSE
+  )
+  out <- data_to_long(d, select = c("sepallength", "sepalwidth"))
+  expect_identical(nrow(out), 300L)
+  expect_equal(
+    as.numeric(out$petallength),
+    rep(as.numeric(d$petallength), each = 2),
+    ignore_attr = TRUE
+  )
+})
