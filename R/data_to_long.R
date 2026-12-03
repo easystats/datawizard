@@ -294,13 +294,16 @@ data_to_long <- function(
     i
   })
 
-  # repeat the rows of the unselected data explicitly. `cbind()` recycles only
-  # columns without extra attributes, such as the `haven_meta` that haven adds
-  not_stacked <- not_stacked[
-    rep_len(seq_len(nrow(not_stacked)), nrow(stacked_data)),
-    ,
-    drop = FALSE
-  ]
+  # repeat the rows of the unselected data explicitly. `cbind()` doesn't
+  # recycle numeric, character or logical vectors with extra attributes, such
+  # as the `haven_meta` that haven adds
+  if (nrow(not_stacked) != nrow(stacked_data)) {
+    not_stacked <- not_stacked[
+      rep_len(seq_len(nrow(not_stacked)), nrow(stacked_data)),
+      ,
+      drop = FALSE
+    ]
+  }
 
   # reunite unselected data with stacked data
   out <- cbind(

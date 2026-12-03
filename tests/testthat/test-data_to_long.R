@@ -537,6 +537,10 @@ test_that("works when unpivoted columns carry other attributes", {
   out <- data_to_long(d, select = c("a", "b"))
   expect_identical(out$id, rep(1:3, each = 2))
   expect_identical(out$value, c(4L, 7L, 5L, 8L, 6L, 9L))
+
+  # pivoting a single column keeps the attributes of the other columns
+  out <- data_to_long(d, select = "a")
+  expect_identical(attr(out$id, "format.stata"), "%9.0g")
 })
 
 
