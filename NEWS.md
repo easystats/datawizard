@@ -45,6 +45,12 @@ BUG FIXES
   values are equal, so the result is 0 unless `center` sets another center. On
   a vector, it also warns that the SD can't be computed from a single value.
 
+* `data_to_long()` now works when a column not in `select` has an attribute
+  other than `label`, `labels`, or `format.spss`. Before, it stopped with
+  "arguments imply differing number of rows". This affected data read with
+  `data_read(convert_factors = FALSE)` from Stata files and, since haven
+  2.6.0, from any SPSS, Stata, or SAS file.
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
