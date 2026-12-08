@@ -1,5 +1,11 @@
 # datawizard (development)
 
+NEW FUNCTIONS
+
+* New function `contr.wsum()` to build weighted effect coding contrasts. In a
+  regression, the coefficients are deviations from the sample mean instead of
+  the unweighted mean of the group means (#363).
+
 BUG FIXES
 
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
