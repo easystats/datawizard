@@ -111,7 +111,9 @@ contr.deviation <- function(n, base = 1, contrasts = TRUE, sparse = FALSE) {
 #' ignored when computing the group sizes.
 #' @param ref The reference level, given as a level name. The reference level
 #' has no column in the contrast matrix. By default, the last level.
-#' @param ... Currently ignored.
+#' @param ... Currently ignored. A `contrasts` argument gives an error,
+#' because it means that `contr.wsum()` was called with the levels instead of
+#' the data, for example as `contrasts = list(g = "contr.wsum")` in a model.
 #'
 #' @details
 #' In effect coding (also known as deviation or ANOVA coding, see
@@ -126,11 +128,12 @@ contr.deviation <- function(n, base = 1, contrasts = TRUE, sparse = FALSE) {
 #' constrained to 0, with the number of observations per category as weights.
 #' In a regression model without other predictors, the intercept equals the
 #' sample mean of the outcome. The contrasts depend on the data, and have to be
-#' recomputed if the data changes. The function returns the same matrix as
+#' recomputed if the data changes. Thus, assign the matrix to the factor with
+#' `contrasts(x) <- contr.wsum(x)`. The function returns the same matrix as
 #' `wec::contr.wec()`, see Nieuwenhuis et al. (2017).
 #'
-#' @return A contrast matrix with one row per level of `x` and one column per
-#' level except `ref`.
+#' @return A contrast matrix with one row per level of `x`, in the order of the
+#' levels, and one column per level except `ref`.
 #'
 #' @references
 #' Nieuwenhuis, R., Te Grotenhuis, M., and Pelzer, B. (2017). Weighted Effect
@@ -150,6 +153,14 @@ contr.deviation <- function(n, base = 1, contrasts = TRUE, sparse = FALSE) {
 #'
 #' @export
 contr.wsum <- function(x, ref = NULL, ...) {
+  # stats::contrasts() calls a contrast function by name with the levels and a
+  # `contrasts` argument, which would give unweighted contrasts
+  if ("contrasts" %in% names(list(...))) {
+    insight::format_error(
+      "`contr.wsum()` needs the data of the factor, not its levels.",
+      "Assign the matrix to the factor instead, e.g. `contrasts(x) <- contr.wsum(x)`."
+    )
+  }
   x <- as.factor(x)
   lvls <- levels(x)
   n <- length(lvls)
@@ -165,17 +176,18 @@ contr.wsum <- function(x, ref = NULL, ...) {
       paste0("Available levels: ", toString(lvls), ".")
     )
   }
+  ref_idx <- match(ref, lvls)
 
-  lvls <- c(setdiff(lvls, ref), ref)
-  x <- factor(x, levels = lvls)
   tab <- table(x)
   if (any(tab == 0L)) {
     insight::format_error("Each level of `x` needs at least one observation.")
   }
   prop <- proportions(tab)
 
-  out <- stats::contr.sum(n)
-  dimnames(out) <- list(lvls, lvls[-n])
-  out[n, ] <- -unname(prop[-n] / prop[n])
+  # rows stay in the order of the levels, because `contrasts<-` matches rows
+  # to levels by position
+  out <- diag(n)[, -ref_idx, drop = FALSE]
+  dimnames(out) <- list(lvls, lvls[-ref_idx])
+  out[ref_idx, ] <- -unname(prop[-ref_idx] / prop[ref_idx])
   out
 }

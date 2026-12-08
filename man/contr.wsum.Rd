@@ -13,11 +13,13 @@ ignored when computing the group sizes.}
 \item{ref}{The reference level, given as a level name. The reference level
 has no column in the contrast matrix. By default, the last level.}
 
-\item{...}{Currently ignored.}
+\item{...}{Currently ignored. A \code{contrasts} argument gives an error,
+because it means that \code{contr.wsum()} was called with the levels instead of
+the data, for example as \code{contrasts = list(g = "contr.wsum")} in a model.}
 }
 \value{
-A contrast matrix with one row per level of \code{x} and one column per
-level except \code{ref}.
+A contrast matrix with one row per level of \code{x}, in the order of the
+levels, and one column per level except \code{ref}.
 }
 \description{
 Build a weighted effect coding contrast matrix from the observed group
@@ -36,7 +38,8 @@ category from the sample mean. The weighted sum of all parameters is
 constrained to 0, with the number of observations per category as weights.
 In a regression model without other predictors, the intercept equals the
 sample mean of the outcome. The contrasts depend on the data, and have to be
-recomputed if the data changes. The function returns the same matrix as
+recomputed if the data changes. Thus, assign the matrix to the factor with
+\code{contrasts(x) <- contr.wsum(x)}. The function returns the same matrix as
 \code{wec::contr.wec()}, see Nieuwenhuis et al. (2017).
 }
 \examples{
