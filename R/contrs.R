@@ -101,3 +101,93 @@ contr.deviation <- function(n, base = 1, contrasts = TRUE, sparse = FALSE) {
   }
   cont
 }
+
+#' Weighted Effect Coding Contrast Matrix
+#'
+#' Build a weighted effect coding contrast matrix from the observed group
+#' sizes of a factor.
+#'
+#' @param x A factor, or a vector that is coerced to a factor. `NA` values are
+#' ignored when computing the group sizes.
+#' @param ref The reference level, given as a level name. The reference level
+#' has no column in the contrast matrix. By default, the last level.
+#' @param ... Currently ignored. A `contrasts` argument gives an error,
+#' because it means that `contr.wsum()` was called with the levels instead of
+#' the data, for example as `contrasts = list(g = "contr.wsum")` in a model.
+#'
+#' @details
+#' In effect coding (also known as deviation or ANOVA coding, see
+#' [contr.deviation()] and [stats::contr.sum()]), the parameters represent the
+#' deviation of each category from the grand mean across all categories, which
+#' is the unweighted average of the group means. The sum of all parameters is
+#' constrained to 0. This ignores the different numbers of observations in the
+#' categories.
+#' \cr\cr
+#' In weighted effect coding, the parameters represent the deviation of each
+#' category from the sample mean. The weighted sum of all parameters is
+#' constrained to 0, with the number of observations per category as weights.
+#' In a regression model without other predictors, the intercept equals the
+#' sample mean of the outcome. The contrasts depend on the data, and have to be
+#' recomputed if the data changes. Thus, assign the matrix to the factor with
+#' `contrasts(x) <- contr.wsum(x)`. The function returns the same matrix as
+#' `wec::contr.wec()`, see Nieuwenhuis et al. (2017).
+#'
+#' @return A contrast matrix with one row per level of `x`, in the order of the
+#' levels, and one column per level except `ref`.
+#'
+#' @references
+#' Nieuwenhuis, R., Te Grotenhuis, M., and Pelzer, B. (2017). Weighted Effect
+#' Coding for Observational Data with wec. The R Journal, 9(1), 477-485.
+#'
+#' @seealso [contr.deviation()], [stats::contr.sum()]
+#'
+#' @examples
+#' mtcars$cyl_f <- factor(mtcars$cyl)
+#' contr.wsum(mtcars$cyl_f)
+#'
+#' contrasts(mtcars$cyl_f) <- contr.wsum(mtcars$cyl_f)
+#' m <- lm(mpg ~ cyl_f, data = mtcars)
+#' # the intercept is the sample mean
+#' coef(m)[1]
+#' mean(mtcars$mpg)
+#'
+#' @export
+contr.wsum <- function(x, ref = NULL, ...) {
+  # stats::contrasts() calls a contrast function by name with the levels and a
+  # `contrasts` argument, which would give unweighted contrasts
+  if ("contrasts" %in% names(list(...))) {
+    insight::format_error(
+      "`contr.wsum()` needs the data of the factor, not its levels.",
+      "Assign the matrix to the factor instead, e.g. `contrasts(x) <- contr.wsum(x)`."
+    )
+  }
+  x <- as.factor(x)
+  lvls <- levels(x)
+  n <- length(lvls)
+
+  if (n < 2L) {
+    insight::format_error("`x` must have at least two levels.")
+  }
+  if (is.null(ref)) {
+    ref <- lvls[n]
+  } else if (length(ref) != 1L || !ref %in% lvls) {
+    insight::format_error(
+      "`ref` must be a single level of `x`.",
+      paste0("Available levels: ", toString(lvls), ".")
+    )
+  }
+  ref_idx <- match(ref, lvls)
+
+  tab <- table(x)
+  if (any(tab == 0L)) {
+    insight::format_error("Each level of `x` needs at least one observation.")
+  }
+  prop <- proportions(tab)
+
+  # rows stay in the order of the levels, because `contrasts<-` matches rows
+  # to levels by position
+  out <- diag(n)[, -ref_idx, drop = FALSE]
+  dimnames(out) <- list(lvls, lvls[-ref_idx])
+  out[ref_idx, ] <- -unname(prop[-ref_idx] / prop[ref_idx])
+  out
+}

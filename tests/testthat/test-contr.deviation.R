@@ -32,3 +32,41 @@ test_that("contr.deviation | snapshot", {
 
   expect_snapshot(solve(mm))
 })
+
+test_that("contr.wsum", {
+  x <- factor(mtcars$cyl)
+  cm <- contr.wsum(x)
+  expect_identical(dim(cm), c(3L, 2L))
+  expect_identical(rownames(cm), c("4", "6", "8"))
+  expect_identical(colnames(cm), c("4", "6"))
+  expect_equal(unname(cm["8", ]), c(-0.7857143, -0.5), tolerance = 1e-6)
+  # weighted sum of each column is 0
+  expect_equal(as.vector(table(x) %*% cm), c(0, 0))
+
+  # intercept is the sample mean
+  d <- data.frame(y = mtcars$mpg, g = x)
+  contrasts(d$g) <- contr.wsum(d$g)
+  expect_equal(unname(coef(lm(y ~ g, data = d))[1]), mean(d$y))
+
+  # reference level: rows keep the order of the levels
+  cm2 <- contr.wsum(x, ref = "4")
+  expect_identical(rownames(cm2), c("4", "6", "8"))
+  expect_identical(colnames(cm2), c("6", "8"))
+  expect_equal(as.vector(table(x) %*% cm2), c(0, 0))
+  contrasts(d$g) <- cm2
+  m <- lm(y ~ g, data = d)
+  expect_equal(unname(coef(m)[1]), mean(d$y))
+  # coefficients are deviations of the group means from the sample mean
+  expect_equal(
+    unname(coef(m)[-1]),
+    as.vector(tapply(d$y, d$g, mean)[c("6", "8")] - mean(d$y))
+  )
+
+  expect_error(contr.wsum(x, ref = "5"), "single level")
+  expect_error(contr.wsum(factor("a")), "two levels")
+  # called by name, contrasts() passes the levels instead of the data
+  expect_error(
+    lm(y ~ g, data = data.frame(y = mtcars$mpg, g = x), contrasts = list(g = "contr.wsum")),
+    "not its levels"
+  )
+})
