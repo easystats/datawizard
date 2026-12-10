@@ -72,3 +72,18 @@ test_that("works with non-ascii chars", {
   )
   expect_identical(empty_columns(tmp), c(b = 2L, c = 3L, e = 5L))
 })
+
+
+test_that("empty_rows keeps row names and handles mixed column types", {
+  tmp <- data.frame(
+    a = c(1, NA, NA, 4),
+    b = c("x", NA, "", "y"),
+    c = factor(c("u", NA, "", "v")),
+    d = as.Date(c("2020-01-01", NA, NA, "2020-01-02")),
+    e = c(TRUE, NA, NA, FALSE),
+    row.names = c("r1", "r2", "r3", "r4")
+  )
+  expect_identical(empty_rows(tmp), c(r2 = 2L, r3 = 3L))
+  expect_identical(dim(remove_empty_rows(tmp)), c(2L, 5L))
+  expect_identical(empty_rows(as.matrix(tmp[1:3, c("a", "b")])), c(r2 = 2L, r3 = 3L))
+})

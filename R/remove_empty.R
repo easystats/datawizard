@@ -81,6 +81,24 @@ empty_columns <- function(x) {
 empty_rows <- function(x) {
   if ((!is.matrix(x) && !is.data.frame(x)) || nrow(x) < 2) {
     vector("numeric")
+  } else if (is.data.frame(x)) {
+    # `x == ""` is always `FALSE` for numeric and logical columns, but
+    # comparing a whole data frame converts numbers to character, which is slow
+    empty <- vapply(
+      x,
+      function(i) {
+        if (is.numeric(i) || is.logical(i)) {
+          is.na(i)
+        } else {
+          is.na(i) | i == ""
+        }
+      },
+      FUN.VALUE = logical(nrow(x))
+    )
+    if (.row_names_info(x) > 0L) {
+      rownames(empty) <- row.names(x)
+    }
+    which(rowSums(empty) == ncol(x))
   } else {
     which(rowSums((is.na(x) | x == "")) == ncol(x)) # nolint
   }
