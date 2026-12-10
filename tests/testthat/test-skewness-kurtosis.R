@@ -236,3 +236,19 @@ test_that("type-2 SEs match the spread of simulated estimates", {
   expect_equal(skewness(x)$SE, stats::sd(big_g1), tolerance = 0.025)
   expect_equal(kurtosis(x)$SE, stats::sd(big_g2), tolerance = 0.05)
 })
+
+test_that("skewness and kurtosis of constant input are NA", {
+  for (x in list(rep(1, 2), rep(1, 3), rep(1, 4), rep(0.3, 6))) {
+    for (type in c("1", "2", "3")) {
+      s <- skewness(x, type = type, verbose = FALSE)
+      k <- kurtosis(x, type = type, verbose = FALSE)
+      expect_true(is.na(s$Skewness))
+      expect_true(is.na(s$SE))
+      expect_true(is.na(k$Kurtosis))
+      expect_true(is.na(k$SE))
+    }
+  }
+  out <- skewness(data.frame(a = rep(1, 4), b = c(1, 2, 3, 9)))
+  expect_true(is.na(out$Skewness[1]))
+  expect_false(is.na(out$Skewness[2]))
+})
