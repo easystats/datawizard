@@ -87,3 +87,12 @@ test_that("empty_rows keeps row names and handles mixed column types", {
   expect_identical(dim(remove_empty_rows(tmp)), c(2L, 5L))
   expect_identical(empty_rows(as.matrix(tmp[1:3, c("a", "b")])), c(r2 = 2L, r3 = 3L))
 })
+
+test_that("empty_rows works with date-time columns", {
+  tmp <- data.frame(
+    a = c(1, NA, 3),
+    t = as.POSIXct(c("2020-01-01 10:00", NA, "2020-01-02 11:00"), tz = "UTC")
+  )
+  expect_identical(empty_rows(tmp), 2L)
+  expect_identical(nrow(remove_empty_rows(tmp)), 2L)
+})
