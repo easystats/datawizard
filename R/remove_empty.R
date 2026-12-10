@@ -81,6 +81,25 @@ empty_columns <- function(x) {
 empty_rows <- function(x) {
   if ((!is.matrix(x) && !is.data.frame(x)) || nrow(x) < 2) {
     vector("numeric")
+  } else if (is.data.frame(x)) {
+    # only character and factor columns can hold empty strings. Comparing a
+    # whole data frame with "" converts numbers to character, which is slow,
+    # and fails for date-time columns
+    empty <- vapply(
+      x,
+      function(i) {
+        if (is.character(i) || is.factor(i)) {
+          is.na(i) | i == ""
+        } else {
+          is.na(i)
+        }
+      },
+      FUN.VALUE = logical(nrow(x))
+    )
+    if (.row_names_info(x) > 0L) {
+      rownames(empty) <- row.names(x)
+    }
+    which(rowSums(empty) == ncol(x))
   } else {
     which(rowSums((is.na(x) | x == "")) == ncol(x)) # nolint
   }

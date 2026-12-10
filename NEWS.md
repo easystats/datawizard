@@ -72,6 +72,15 @@ BREAKING CHANGES
 
 CHANGES
 
+* `data_to_long()` is faster when the data has columns that are not pivoted.
+  On a data frame with 1e5 rows and 20 pivoted columns, it runs about 5 times
+  faster.
+
+* `remove_empty_rows()`, `remove_empty()` and `empty_rows()` are faster on data
+  frames with many numeric columns. On a data frame with 1e5 rows and 25
+  columns, they run about 100 times faster. They also no longer fail for data frames
+  with date-time (`POSIXct`) columns.
+
 * New function `collapse_levels()` merges sparse levels of factors and character
   vectors. Nominal levels merge into one level, and ordered levels merge with a
   neighbor. With `pool = TRUE`, the items of a scale get the same merges (#48).
