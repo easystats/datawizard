@@ -160,6 +160,12 @@ skewness.numeric <- function(
     }
   }
 
+  # skewness is undefined for constant input
+  if (.is_constant_vector(x)) {
+    .skewness <- NA_real_
+    .skewness_se <- NA_real_
+  }
+
   .skewness <- data.frame(
     Skewness = .skewness,
     SE = .skewness_se
@@ -316,6 +322,12 @@ kurtosis.numeric <- function(
       type = type
     )
     .kurtosis_se <- stats::sd(results$t, na.rm = TRUE)
+  }
+
+  # kurtosis is undefined for constant input
+  if (.is_constant_vector(x)) {
+    .kurtosis <- NA_real_
+    .kurtosis_se <- NA_real_
   }
 
   .kurtosis <- data.frame(
@@ -483,6 +495,10 @@ summary.parameters_skewness <- summary.datawizard_skewness
 summary.parameters_kurtosis <- summary.datawizard_kurtosis
 
 # helper ------------------------------------------
+
+.is_constant_vector <- function(x) {
+  length(x) > 1L && !anyNA(x) && all(x == x[1L])
+}
 
 .check_skewness_type <- function(type) {
   # convenience

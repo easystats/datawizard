@@ -2,6 +2,10 @@
 
 BUG FIXES
 
+* `skewness()` and `kurtosis()` return `NA` for the estimate and the standard
+  error when all values are identical. Before, the estimate was `NaN` and the
+  standard error was a number or 0, depending on the number of values.
+
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
   now gives a match that ignores case. Before, `ignore_case` had no effect
   there, so `data_select(mtcars, "^C", regex = TRUE, ignore_case = TRUE)` found
