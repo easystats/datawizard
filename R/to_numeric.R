@@ -292,23 +292,34 @@ to_numeric.character <- function(
   verbose = TRUE,
   ...
 ) {
-  numbers <- vapply(
-    x,
+  # parse each distinct value once. Missing values do not decide whether the
+  # vector is numeric.
+  unique_x <- unique(x)
+  parsed <- vapply(
+    unique_x,
     function(i) {
-      element <- tryCatch(str2lang(i), error = function(e) NULL)
-      !is.null(element) && is.numeric(element)
+      value <- suppressWarnings(as.numeric(i))
+      if (is.na(value) && !is.na(i)) {
+        # numeric literals with a suffix, such as "1L"
+        element <- tryCatch(str2lang(i), error = function(e) NULL)
+        if (is.numeric(element)) {
+          value <- as.numeric(element)
+        }
+      }
+      value
     },
-    FUN.VALUE = logical(1L)
+    FUN.VALUE = numeric(1L),
+    USE.NAMES = FALSE
   )
-  if (all(numbers)) {
-    out <- as.numeric(vapply(x, str2lang, FUN.VALUE = numeric(1L)))
+  if (all(!is.na(parsed) | is.na(unique_x))) {
+    out <- parsed[match(x, unique_x)]
   } else {
     out <- to_numeric(as.factor(x), dummy_factors = dummy_factors)
   }
 
   # shift to requested starting value
-  if (!is.null(lowest)) {
-    difference <- min(out) - lowest
+  if (!is.null(lowest) && !all(is.na(out))) {
+    difference <- min(out, na.rm = TRUE) - lowest
     out <- out - difference
   }
 
