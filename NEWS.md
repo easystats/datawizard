@@ -72,6 +72,10 @@ BREAKING CHANGES
 
 CHANGES
 
+* `data_to_long()` is faster when the data has columns that are not pivoted.
+  On a data frame with 1e5 rows and 20 pivoted columns, it runs about 5 times
+  faster.
+
 * New function `collapse_levels()` merges sparse levels of factors and character
   vectors. Nominal levels merge into one level, and ordered levels merge with a
   neighbor. With `pool = TRUE`, the items of a scale get the same merges (#48).
