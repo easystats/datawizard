@@ -606,6 +606,8 @@ iris |>
 #> 56          5.7          4.5         2.8
 ```
 
+Plotting functions are available through the [**see** package](https://easystats.github.io/see/articles/datawizard.html).
+
 # Contributing and Support
 
 In case you want to file an issue or contribute in another way to the
