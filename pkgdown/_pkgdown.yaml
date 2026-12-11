@@ -76,6 +76,9 @@ reference:
       - row_count
       - row_means
       - weighted_mean
+      - weighted_se
+      - var_pop
+      - gmd
       - mean_sd
 
   - title: Convert and Replace Data
