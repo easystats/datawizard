@@ -326,6 +326,8 @@ iris |>
   head()
 ```
 
+Plotting functions are available through the [**see** package](https://easystats.github.io/see/articles/datawizard.html).
+
 # Contributing and Support
 
 In case you want to file an issue or contribute in another way to the package, please follow [this guide](https://easystats.github.io/datawizard/CONTRIBUTING.html). For questions about the functionality, you may either contact us via email or also file an issue.
