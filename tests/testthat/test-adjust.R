@@ -213,3 +213,54 @@ test_that("adjust keeps values on their rows when the model drops rows", {
   adj <- adjust(d, effect = "wt", select = "mpg", na.action = na.exclude)
   expect_equal(adj$mpg, unname(stats::residuals(m)), tolerance = 1e-6)
 })
+
+test_that("adjust with design keeps the effect of the design columns", {
+  d <- mtcars[c("mpg", "wt", "hp")]
+  # oracle: the residuals of the full model plus the contribution of `hp`
+  m <- stats::lm(mpg ~ 1 + wt + hp, data = d)
+  b <- stats::coef(m)
+  adj <- adjust(d, effect = "wt", design = "hp", select = "mpg")
+  expect_equal(adj$mpg, unname(stats::residuals(m) + b["hp"] * d$hp), tolerance = 1e-6)
+  expect_equal(adj$mpg, unname(d$mpg - b["(Intercept)"] - b["wt"] * d$wt), tolerance = 1e-6)
+  expect_identical(adj$wt, d$wt)
+
+  # formula input, and `keep_intercept`
+  adj2 <- adjust(d, effect = ~wt, design = ~hp, select = "mpg", keep_intercept = TRUE)
+  expect_equal(adj2$mpg, adj$mpg + b["(Intercept)"], tolerance = 1e-6, ignore_attr = TRUE)
+
+  # factor design: first level is the reference
+  d2 <- data.frame(mpg = mtcars$mpg, wt = mtcars$wt, cyl = factor(mtcars$cyl))
+  m2 <- stats::lm(mpg ~ 1 + wt + cyl, data = d2)
+  adj3 <- adjust(d2, effect = "wt", design = "cyl", select = "mpg")
+  expect_equal(
+    adj3$mpg,
+    unname(d2$mpg - stats::coef(m2)["(Intercept)"] - stats::coef(m2)["wt"] * d2$wt),
+    tolerance = 1e-6
+  )
+
+  # without `design`, the result is unchanged
+  expect_equal(
+    adjust(d, effect = c("wt", "hp"), select = "mpg")$mpg,
+    unname(stats::residuals(m)),
+    tolerance = 1e-6
+  )
+})
+
+test_that("adjust with design, multilevel", {
+  skip_if_not_installed("lme4")
+  d <- mtcars[c("mpg", "wt", "hp")]
+  d$cyl <- factor(mtcars$cyl)
+  m <- lme4::lmer(mpg ~ 1 + wt + hp + (1 | cyl), data = d)
+  adj <- adjust(d, effect = c("wt", "cyl"), design = "hp", select = "mpg", multilevel = TRUE)
+  expect_equal(
+    adj$mpg,
+    unname(stats::residuals(m) + lme4::fixef(m)["hp"] * d$hp),
+    tolerance = 1e-4
+  )
+})
+
+test_that("adjust with design, errors", {
+  expect_error(adjust(mtcars, design = "hp", additive = TRUE), regex = "not supported")
+  expect_error(adjust(mtcars, design = "hp", bayesian = TRUE), regex = "not supported")
+  expect_error(adjust(mtcars, design = "nope"), regex = "Can't find")
+})
