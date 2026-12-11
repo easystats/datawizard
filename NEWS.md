@@ -1,5 +1,12 @@
 # datawizard (development)
 
+NEW FEATURES
+
+* `categorize()` can be used in model formulas with `predict()`, through the new
+  `makepredictcall()` method `makepredictcall.dw_categorize()`. `predict()`
+  applies the breaks of the training data to new data. Before, the breaks, such
+  as the median, were computed again from the new data (#708).
+
 BUG FIXES
 
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
