@@ -28,7 +28,7 @@ data_restoretype <- function(data, reference = NULL, ...) {
     # No reference data (regular fixing) ----------------
     if (is.null(reference)) {
       if (is.character(data[[col]])) {
-        data[[col]] <- coerce_to_numeric(data[[col]])
+        data[[col]] <- maybe_to_numeric(data[[col]])
       }
     } else {
       if (is.factor(reference[[col]]) && !is.factor(data[[col]])) {
@@ -37,7 +37,7 @@ data_restoretype <- function(data, reference = NULL, ...) {
       }
 
       if (is.numeric(reference[[col]]) && !is.numeric(data[[col]])) {
-        data[[col]] <- coerce_to_numeric(as.character(data[[col]]))
+        data[[col]] <- maybe_to_numeric(as.character(data[[col]]))
       }
 
       if (is.character(reference[[col]]) && !is.character(data[[col]])) {

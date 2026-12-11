@@ -318,20 +318,27 @@ to_numeric.character <- function(
 
 #' Convert to Numeric (if possible)
 #'
-#' Tries to convert vector to numeric if possible (if no warnings or errors).
-#' Otherwise, leaves it as is.
+#' Tries to convert a vector to numeric if possible (if no warnings or errors).
+#' Otherwise, returns the vector unchanged. In contrast to [to_numeric()], the
+#' class of the result depends on the input. `coerce_to_numeric()` is an alias
+#' of `maybe_to_numeric()`.
 #'
 #' @param x A vector to be converted.
 #'
 #' @examples
-#' coerce_to_numeric(c("1", "2"))
-#' coerce_to_numeric(c("1", "2", "A"))
-#' @return Numeric vector (if possible)
+#' maybe_to_numeric(c("1", "2"))
+#' maybe_to_numeric(c("1", "2", "A"))
+#' maybe_to_numeric(factor(c("a", "b")))
+#' @return Numeric vector (if possible), else `x`.
 #' @export
-coerce_to_numeric <- function(x) {
+maybe_to_numeric <- function(x) {
   tryCatch(
     as.numeric(as.character(x)),
     error = function(e) x,
     warning = function(w) x
   )
 }
+
+#' @rdname maybe_to_numeric
+#' @export
+coerce_to_numeric <- maybe_to_numeric
