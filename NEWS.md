@@ -52,6 +52,11 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* Internal: `center()`, `standardize()`, `normalize()`, and `rescale()` share
+  one helper to set the `dw_transformer` class. Results are unchanged (#332).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES

@@ -231,9 +231,8 @@ standardize.numeric <- function(
   attr(scaled_x, "robust") <- robust
   # labels
   z <- .set_back_labels(scaled_x, x, include_values = FALSE)
-  if (!isFALSE(dot_args$add_transform_class)) {
-    class(z) <- c("dw_transformer", class(z))
-  }
+  # no class when called from data frame methods
+  z <- .add_transform_class(z, dot_args)
   z
 }
 

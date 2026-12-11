@@ -158,10 +158,8 @@ center.numeric <- function(
   attr(centered_x, "robust") <- robust
   # labels
   z <- .set_back_labels(centered_x, x, include_values = FALSE)
-  # don't add attribute when we call data frame methods
-  if (!isFALSE(dot_args$add_transform_class)) {
-    class(z) <- c("dw_transformer", class(z))
-  }
+  # no class when called from data frame methods
+  z <- .add_transform_class(z, dot_args)
   z
 }
 
