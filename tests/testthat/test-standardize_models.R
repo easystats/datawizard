@@ -517,3 +517,44 @@ test_that("fixest", {
     "Formula contains log- or sqrt-terms"
   )
 })
+
+test_that("standardize models, center = FALSE only scales", {
+  d <- mtcars[c("mpg", "wt", "hp")]
+  sds <- vapply(d, stats::sd, numeric(1))
+  d_scaled <- as.data.frame(Map(function(v, s) v / s, d, sds))
+
+  # oracle: the model fitted on data divided by the SD
+  m <- lm(mpg ~ wt * hp, data = mtcars)
+  expect_equal(
+    coef(standardize(m, center = FALSE)),
+    coef(lm(mpg ~ wt * hp, data = d_scaled)),
+    tolerance = 1e-6
+  )
+
+  # predictors only
+  d_pred <- d
+  d_pred$wt <- d_scaled$wt
+  d_pred$hp <- d_scaled$hp
+  expect_equal(
+    coef(standardize(m, center = FALSE, include_response = FALSE)),
+    coef(lm(mpg ~ wt * hp, data = d_pred)),
+    tolerance = 1e-6
+  )
+
+  # two_sd
+  d_2sd <- as.data.frame(Map(function(v, s) v / (2 * s), d[c("wt", "hp")], sds[c("wt", "hp")]))
+  d_2sd$mpg <- d_scaled$mpg
+  expect_equal(
+    coef(standardize(m, center = FALSE, two_sd = TRUE)),
+    coef(lm(mpg ~ wt * hp, data = d_2sd)),
+    tolerance = 1e-6
+  )
+
+  # default is unchanged
+  expect_equal(
+    coef(standardize(m, center = TRUE)),
+    coef(standardize(m)),
+    tolerance = 1e-8
+  )
+  expect_error(standardize(m, center = NA), regex = "center")
+})

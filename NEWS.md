@@ -52,6 +52,11 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* `standardize()` for models gets a `center` argument. With `center = FALSE`,
+  the model is refitted on variables that are scaled but not centered (#164).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
