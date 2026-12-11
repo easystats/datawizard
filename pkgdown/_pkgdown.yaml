@@ -88,6 +88,7 @@ reference:
       - to_factor
       - starts_with("replace_")
       - starts_with("convert_")
+      - data_impute
 
   - title: Import data
     desc: |

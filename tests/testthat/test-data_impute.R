@@ -1,0 +1,32 @@
+test_that("data_impute, vectors", {
+  expect_equal(data_impute(c(1, 2, NA, 5)), c(1, 2, 8 / 3, 5))
+  expect_equal(data_impute(c(1, 2, NA, 5), method = "median"), c(1, 2, 2, 5))
+  expect_equal(data_impute(c(1, 2, 2, NA), method = "mode"), c(1, 2, 2, 2))
+  expect_identical(data_impute(c("a", "b", "b", NA)), c("a", "b", "b", "b"))
+  f <- factor(c("a", "b", "b", NA))
+  expect_identical(data_impute(f), factor(c("a", "b", "b", "b")))
+  expect_identical(data_impute(c(NA_real_, NA_real_)), c(NA_real_, NA_real_))
+  expect_identical(data_impute(1:3), 1:3)
+})
+
+test_that("data_impute, random draws observed values", {
+  set.seed(123)
+  x <- c(1, 5, 9, NA, NA, NA)
+  out <- data_impute(x, method = "random")
+  expect_false(anyNA(out))
+  expect_true(all(out[4:6] %in% c(1, 5, 9)))
+  expect_identical(out[1:3], x[1:3])
+})
+
+test_that("data_impute, data frames", {
+  d <- data.frame(x = c(1, 2, NA, 5), g = c("a", "b", "b", NA), z = c(NA, 1, 1, 3))
+  out <- data_impute(d)
+  expect_equal(out$x, c(1, 2, 8 / 3, 5))
+  expect_identical(out$g, c("a", "b", "b", "b"))
+  expect_equal(out$z[1], 5 / 3)
+  out <- data_impute(d, select = "x", method = "median")
+  expect_equal(out$x, c(1, 2, 2, 5))
+  expect_identical(out[c("g", "z")], d[c("g", "z")])
+  expect_identical(data_impute(d, exclude = c("g", "z"))$z, d$z)
+  expect_error(data_impute(d, method = "foo"))
+})
