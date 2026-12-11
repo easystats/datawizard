@@ -262,3 +262,12 @@ test_that("to_numeric preserves correct label order", {
     c(one = 4, two = 3, three = 2, four = 1)
   )
 })
+
+test_that("maybe_to_numeric converts only if possible", {
+  expect_identical(maybe_to_numeric(c("1", "2")), c(1, 2))
+  expect_identical(maybe_to_numeric(factor(c("3", "4"))), c(3, 4))
+  expect_identical(maybe_to_numeric(c("1", "A")), c("1", "A"))
+  f <- factor(c("a", "b"))
+  expect_identical(maybe_to_numeric(f), f)
+  expect_identical(coerce_to_numeric(c("1", "A")), maybe_to_numeric(c("1", "A")))
+})
