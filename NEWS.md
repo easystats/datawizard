@@ -52,6 +52,12 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* New function `data_impute()` replaces missing values with the mean, median,
+  or mode of a column, or with values drawn at random from the observed values
+  (#26).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
