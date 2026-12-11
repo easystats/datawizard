@@ -698,3 +698,12 @@
 
   list(x = x, info = info, select = select, grps = grps, weights = weights)
 }
+
+# add the "dw_transformer" class, unless the data frame methods call the
+# vector method with `add_transform_class = FALSE`
+.add_transform_class <- function(x, dot_args) {
+  if (!isFALSE(dot_args$add_transform_class)) {
+    class(x) <- c("dw_transformer", class(x))
+  }
+  x
+}

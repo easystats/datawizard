@@ -65,3 +65,13 @@ test_that("makepredictcall, rescale", {
   expect_equal(out1, out3, tolerance = 1e-3, ignore_attr = TRUE)
   expect_equal(out2, out3, tolerance = 1e-3, ignore_attr = TRUE)
 })
+
+test_that("vector methods of linear transformers set the dw_transformer class", {
+  x <- c(1, 2, 3, 10)
+  fun <- list(center, standardize, normalize, rescale)
+  for (f in fun) {
+    expect_s3_class(f(x), "dw_transformer")
+    expect_false(inherits(f(x, add_transform_class = FALSE), "dw_transformer"))
+    expect_false(inherits(f(data.frame(x = x))$x, "dw_transformer"))
+  }
+})
