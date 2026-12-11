@@ -410,7 +410,7 @@ test_that("degroup, formula in `by` with `/` is nested, with `+` is crossed", {
 })
 
 
-test_that("degroup, mixed nested and crossed `by` stops with an error", {
+test_that("degroup, mixed nested and crossed `by`", {
   d <- data.frame(
     A = rep(c("I", "II"), each = 6),
     B = rep(c("a", "a", "b", "b", "c", "c"), 2),
@@ -419,25 +419,33 @@ test_that("degroup, mixed nested and crossed `by` stops with an error", {
     stringsAsFactors = FALSE
   )
 
-  expect_error(
-    degroup(d, select = "v", by = ~ C + A / B),
-    regex = "mix nested and crossed grouping are not supported"
+  # oracle: components of the nested chain A/B and the crossed variable C
+  mean_a <- stats::ave(d$v, d$A)
+  mean_ab <- stats::ave(d$v, d$A, d$B)
+  mean_c <- stats::ave(d$v, d$C)
+  out <- degroup(d, select = "v", by = ~ C + A / B, append = FALSE)
+  expect_named(out, c("v_C_between", "v_A_between", "v_B_between", "v_within"))
+  expect_equal(as.vector(out$v_C_between), mean_c)
+  expect_equal(as.vector(out$v_A_between), mean_a)
+  expect_equal(as.vector(out$v_B_between), mean_ab - mean_a)
+  expect_equal(as.vector(out$v_within), d$v - mean_ab - mean_c)
+
+  # equivalent forms of `by`
+  expect_identical(out, degroup(d, select = "v", by = c("C", "A/B"), append = FALSE))
+  expect_identical(out, degroup(d, select = "v", by = "C + A/B", append = FALSE))
+  expect_identical(
+    unname(degroup(d, select = "v", by = ~ A / B + C, append = FALSE)[names(out)]),
+    unname(out)
   )
-  expect_error(
-    degroup(d, select = "v", by = ~ A / B + C),
-    regex = "mix nested and crossed grouping are not supported"
+  expect_identical(
+    demean(d, select = "v", by = c("A/B", "C"), append = FALSE)[names(out)],
+    out
   )
+
+  # a variable can appear only once
   expect_error(
-    degroup(d, select = "v", by = c("C", "A/B")),
-    regex = "mix nested and crossed grouping are not supported"
-  )
-  expect_error(
-    demean(d, select = "v", by = c("A/B", "C")),
-    regex = "mix nested and crossed grouping are not supported"
-  )
-  expect_error(
-    degroup(d, select = "v", by = "C + A/B"),
-    regex = "mix nested and crossed grouping are not supported"
+    degroup(d, select = "v", by = ~ A + A / B),
+    regex = "only once"
   )
 
   # a column whose name contains `/` is not split in a vector of names
