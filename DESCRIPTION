@@ -72,6 +72,7 @@ Suggests:
     rmarkdown,
     rstanarm,
     see,
+    survey,
     testthat (>= 3.2.1),
     tibble,
     tidyr,
@@ -85,4 +86,4 @@ Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/testthat/parallel: true
 Config/Needs/website: easystats/easystatstemplate
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

@@ -52,6 +52,12 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+NEW FUNCTIONS
+
+* New function `rake_weights()` computes weights that make the weighted margins
+  of categorical variables match known population margins, using iterative
+  proportional fitting (#147).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
