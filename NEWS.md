@@ -52,6 +52,11 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* New functions `var_pop()`, `sd_pop()`, `gmd()` (Gini's mean difference), and
+  `weighted_se()`, ported from *sjstats* (#232).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
