@@ -13,6 +13,12 @@
 #'
 #' @param x A statistical model.
 #' @param weights If `TRUE` (default), a weighted-standardization is carried out.
+#' @param center Logical. If `TRUE` (default), variables are centered and scaled.
+#'   If `FALSE`, variables are only scaled (divided by their SD, or MAD if
+#'   `robust = TRUE`, and by two SD if `two_sd = TRUE`), so that 0 keeps its
+#'   meaning. This applies to the response as well, if it is standardized. The
+#'   intercept and, in models with interactions, the lower-order terms depend
+#'   on the centering. `center = FALSE` is not supported for `mediate` models.
 #' @param include_response If `TRUE` (default), the response value will also be
 #'   standardized. If `FALSE`, only the predictors will be standardized.
 #'   - Note that for GLMs and models with non-linear link functions, the
@@ -67,6 +73,7 @@ standardize.default <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
   if (!insight::is_model(x)) {
@@ -88,6 +95,7 @@ standardize.default <- function(
     weights = weights,
     verbose = verbose,
     include_response = include_response,
+    center = center,
     update_expr = stats::update(x, data = data_std),
     ...
   )
@@ -102,8 +110,15 @@ standardize.default <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
+  if (!is.logical(center) || length(center) != 1L || is.na(center)) {
+    insight::format_error("`center` must be `TRUE` or `FALSE`.")
+  }
+  # `center = 0` leaves the data uncentered, and keeps the scale
+  center_value <- if (center) NULL else 0
+
   # check model formula. Some notations don't work when standardizing data
   insight::formula_ok(
     x,
@@ -219,6 +234,7 @@ standardize.default <- function(
     robust = robust,
     two_sd = two_sd,
     weights = if (weights) w,
+    center = center_value,
     verbose = verbose
   )
 
@@ -229,6 +245,7 @@ standardize.default <- function(
       robust = robust,
       two_sd = FALSE,
       weights = if (weights) w,
+      center = center_value,
       verbose = verbose
     )
 
@@ -296,6 +313,7 @@ standardize.brmsfit <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
   data_std <- NULL # needed to avoid note
@@ -313,6 +331,7 @@ standardize.brmsfit <- function(
     weights = weights,
     verbose = verbose,
     include_response = include_response,
+    center = center,
     update_expr = stats::update(x, newdata = data_std),
     ...
   )
@@ -327,6 +346,7 @@ standardize.lmerMod <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
   data_std <- NULL # needed to avoid note
@@ -337,6 +357,7 @@ standardize.lmerMod <- function(
     weights = weights,
     verbose = verbose,
     include_response = include_response,
+    center = center,
     update_expr = .update_lmer(x, data_std),
     ...
   )
@@ -356,6 +377,7 @@ standardize.mixor <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
   data_std <- random_group_factor <- NULL # needed to avoid note
@@ -366,6 +388,7 @@ standardize.mixor <- function(
     weights = weights,
     verbose = verbose,
     include_response = include_response,
+    center = center,
     update_expr = {
       data_std <- data_std[
         order(data_std[, random_group_factor, drop = FALSE]),
@@ -385,8 +408,13 @@ standardize.mediate <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
+  if (!isTRUE(center)) {
+    insight::format_error("`center = FALSE` is not supported for `mediate` models.")
+  }
+
   # models and data
   y <- x$model.y
   m <- x$model.m
@@ -509,6 +537,7 @@ standardize.fixest <- function(
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 ) {
   data_std <- NULL # needed to avoid note
@@ -519,6 +548,7 @@ standardize.fixest <- function(
     weights = weights,
     verbose = verbose,
     include_response = include_response,
+    center = center,
     update_expr = stats::update(x, data = data_std, use_calling_env = FALSE),
     ...
   )
