@@ -10,6 +10,7 @@ adjust(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -25,6 +26,7 @@ data_adjust(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -83,6 +85,16 @@ will just return \code{"Species"}.}
 \item{exclude}{See \code{select}, however, column names matched by the pattern
 from \code{exclude} will be excluded instead of selected. If \code{NULL} (the default),
 excludes no columns.}
+
+\item{design}{Character vector (or formula) of column names that are included
+in the model, but whose effect is not removed from the adjusted variables.
+The model is fitted with \code{effect} and \code{design}, then the contribution of
+the \code{design} terms is added back to the residuals. This equals setting the
+coefficients of the \code{design} terms to zero. Numeric \code{design} columns are
+set to 0 and factor or character columns to their first level when
+computing this contribution. \code{design} is not supported with
+\code{additive = TRUE} or \code{bayesian = TRUE}, and with \code{multilevel = TRUE}
+it must contain numeric columns only.}
 
 \item{multilevel}{If \code{TRUE}, the factors are included as random factors.
 Else, if \code{FALSE} (default), they are included as fixed effects in the

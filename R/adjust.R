@@ -13,6 +13,15 @@
 #' @param data A data frame.
 #' @param effect Character vector of column names to be adjusted for (regressed
 #'   out). If `NULL` (the default), all variables will be selected.
+#' @param design Character vector (or formula) of column names that are included
+#'   in the model, but whose effect is not removed from the adjusted variables.
+#'   The model is fitted with `effect` and `design`, then the contribution of
+#'   the `design` terms is added back to the residuals. This equals setting the
+#'   coefficients of the `design` terms to zero. Numeric `design` columns are
+#'   set to 0 and factor or character columns to their first level when
+#'   computing this contribution. `design` is not supported with
+#'   `additive = TRUE` or `bayesian = TRUE`, and with `multilevel = TRUE`
+#'   it must contain numeric columns only.
 #' @param multilevel If `TRUE`, the factors are included as random factors.
 #'   Else, if `FALSE` (default), they are included as fixed effects in the
 #'   simple regression model.
@@ -74,6 +83,7 @@ adjust <- function(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -91,9 +101,36 @@ adjust <- function(
     effect <- all.vars(effect)
   }
 
+  if (inherits(design, "formula")) {
+    design <- all.vars(design)
+  }
+
   # Find predictors
   if (is.null(effect)) {
     effect <- names(data)
+  }
+
+  if (!is.null(design)) {
+    if (additive || bayesian) {
+      insight::format_error(
+        "`design` is not supported with `additive = TRUE` or `bayesian = TRUE`."
+      )
+    }
+    if (!all(design %in% names(data))) {
+      insight::format_error(
+        paste0(
+          "Can't find the `design` columns in `data`: ",
+          toString(setdiff(design, names(data))),
+          "."
+        )
+      )
+    }
+    if (multilevel && !all(vapply(data[design], is.numeric, logical(1L)))) {
+      insight::format_error(
+        "With `multilevel = TRUE`, `design` must contain numeric columns only."
+      )
+    }
+    effect <- unique(c(effect, design))
   }
 
   if (is.null(select)) {
@@ -131,6 +168,7 @@ adjust <- function(
   out <- data.frame(.ID = seq_len(nrow(data)))
   for (var in select) {
     predictors <- effect[effect != var]
+    design_var <- setdiff(design, var)
     if (additive) {
       predictors_num <- names(data[predictors][vapply(
         data[predictors],
@@ -154,6 +192,7 @@ adjust <- function(
       bayesian = bayesian,
       formula_random = formula_random,
       keep_intercept = keep_intercept,
+      design = design_var,
       ...
     )
     out[var] <- x
@@ -178,6 +217,7 @@ data_adjust <- adjust
   bayesian = FALSE,
   formula_random = NULL,
   keep_intercept = FALSE,
+  design = NULL,
   ...,
   refresh = 0L
 ) {
@@ -240,6 +280,26 @@ data_adjust <- adjust
 
   adjusted <- insight::get_residuals(model)
 
+  # Add back the contribution of the `design` terms (their coefficients are
+  # set to zero)
+  design_contribution <- NULL
+  if (length(design) > 0) {
+    data_zero <- data
+    for (d in design) {
+      data_zero[[d]] <- if (is.numeric(data[[d]])) {
+        0
+      } else if (is.factor(data[[d]])) {
+        factor(levels(data[[d]])[1], levels = levels(data[[d]]))
+      } else {
+        sort(unique(data[[d]]))[1]
+      }
+    }
+    design_contribution <- as.vector(
+      stats::predict(model, newdata = data) -
+        stats::predict(model, newdata = data_zero)
+    )
+  }
+
   # Re-add intercept if need be
   if (keep_intercept) {
     intercept <- insight::get_intercept(model)
@@ -264,6 +324,9 @@ data_adjust <- adjust
   }
   out <- rep(NA, nrow(data))
   out[rows] <- as.vector(adjusted)
+  if (!is.null(design_contribution)) {
+    out[rows] <- out[rows] + design_contribution[rows]
+  }
 
   out
 }

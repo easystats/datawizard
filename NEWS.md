@@ -52,6 +52,12 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* `adjust()` and `data_adjust()` get a `design` argument. Columns in `design`
+  are included in the model, but their effect is not removed from the adjusted
+  variables (#648).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
