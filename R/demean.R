@@ -17,13 +17,12 @@
 #'   `by` can also identify two or more variables as group- or cluster-IDs. If
 #'   the data is nested and should be treated as such, set `nested = TRUE`. Else,
 #'   if `by` defines two or more variables and `nested = FALSE`, a cross-classified
-#'   design is assumed. `demean()` and `degroup()` do not support designs that
-#'   mix nested and cross-classified grouping. These forms of `by` stop with an
-#'   error: a formula or a single string with both `+` and `/`, such as
-#'   `~ C + A/B` or `"C + A/B"`, and a character vector of length two or more
-#'   with an element that contains `/`, such as `c("C", "A/B")`, unless that
-#'   element is the name of a column. For a formula, only the right-hand side
-#'   is read.
+#'   design is assumed. For designs that mix nested and cross-classified
+#'   grouping, use a formula such as `~ C + A/B`, a string such as `"C + A/B"`,
+#'   or a character vector such as `c("C", "A/B")`, unless the element with `/`
+#'   is the name of a column. Here, `C` is crossed with the nested chain `A/B`
+#'   (`A` is the higher level). `nested` is ignored in this case. For a formula,
+#'   only the right-hand side is read.
 #'
 #'   For nested designs, `by` can be:
 #'   - a character vector with the name of the variable that indicates the
@@ -220,10 +219,16 @@
 #' more levels. Set `nested = TRUE` to explicitly assume a nested design. For
 #' cross-classified designs, de-meaning is supposed to work for models like
 #' `y ~ x + (1|level3) + (1|level2)`, but *not* for models like
-#' `y ~ x + (1|level3/level2)`. Designs that mix nested and cross-classified
-#' grouping are not supported. A `by` that combines `/` with `+`, or a vector
-#' of names in which one name contains `/` and is not a column name, gives an
-#' error.
+#' `y ~ x + (1|level3/level2)`.
+#'
+#' Designs that mix nested and cross-classified grouping, such as
+#' `y ~ x + (1|C) + (1|A/B)`, are de-meaned with `by = ~ C + A/B`. Each term
+#' in `by` is a group of one or more nested levels. For a nested term, each
+#' between component is the mean in its level minus the mean in the level
+#' above, as in nested designs. The within component is the value minus the
+#' mean in the lowest level of each term. With only crossed variables, or with
+#' one nested term, this gives the results described here and in the section
+#' on nested designs.
 #'
 #' For two crossed variables, J and K, `demean()` returns the three components
 #' of the fully cluster-mean-centered model in _Guo et al. (2024)_, equation 4:
@@ -448,6 +453,7 @@ degroup <- function(
   by_parsed <- .parse_by(by, nested, colnames(x))
   by <- by_parsed$by
   nested <- by_parsed$nested
+  chains <- by_parsed$chains
 
   # identify interaction terms
   interactions_no <- select[!grepl("(\\*|\\:)", select)]
@@ -493,7 +499,7 @@ degroup <- function(
   grand_center <- .check_grand_center(grand_center, by)
 
   # warn if the data suggest that `by` does not match the design
-  if (isTRUE(verbose) && length(by) > 1) {
+  if (isTRUE(verbose) && length(by) > 1 && is.null(chains)) {
     .check_grouping_structure(x, by, nested)
   }
 
@@ -568,7 +574,42 @@ degroup <- function(
   # variables; footnote 6 and the cc.gmc() function in Appendix C subtract the
   # mean of each crossed variable for three or more
 
-  if (length(by) == 1) {
+  if (!is.null(chains)) {
+    # nested and crossed terms: each term is a chain of nested levels, from the
+    # highest to the lowest. The between components of a chain are as in nested
+    # designs, and the within component is the value minus the mean in the
+    # lowest level of each chain
+    if (anyDuplicated(unlist(chains))) {
+      insight::format_error("A variable can appear only once in `by`.")
+    }
+    group_means_list <- list()
+    chain_means <- list()
+    for (chain in chains) {
+      out <- lapply(select, function(i) {
+        res <- lapply(seq_along(chain), function(k) {
+          stats::ave(dat[[i]], dat[, chain[1:k], drop = FALSE], FUN = gm_fun)
+        })
+        chain_means[[length(chain_means) + 1L]] <<- res[[length(chain)]]
+        if (length(chain) > 1) {
+          for (j in length(chain):2) {
+            res[[j]] <- res[[j]] - res[[j - 1]]
+          }
+        }
+        res
+      })
+      for (k in seq_along(chain)) {
+        for (m in seq_along(select)) {
+          group_means_list[[paste0(select[m], "_", chain[k])]] <- out[[m]][[k]]
+        }
+      }
+    }
+    group_means_source <- rep(select, times = length(by))
+    group_means_by <- rep(by, each = length(select))
+    person_means_list <- lapply(select, function(i) {
+      idx <- seq(which(select == i), length(chain_means), by = length(select))
+      dat[[i]] - Reduce("+", chain_means[idx])
+    })
+  } else if (length(by) == 1) {
     # simple case: one level
     group_means_list <- lapply(select, function(i) {
       stats::ave(dat[[i]], dat[[by]], FUN = gm_fun)
@@ -778,7 +819,11 @@ detrend <- degroup
     by_operators <- setdiff(by_operators, all.vars(by_rhs))
     by_nested <- "/" %in% by_operators
     if (by_nested && "+" %in% by_operators) {
-      .mixed_design_error()
+      return(list(
+        by = all.vars(by_rhs),
+        nested = FALSE,
+        chains = lapply(.flatten_call(by_rhs, "+"), .flatten_call, op = "/")
+      ))
     }
     if (by_nested) {
       nested <- TRUE
@@ -789,14 +834,21 @@ detrend <- degroup
   # a character vector such as c("L4", "L3/L2") mixes crossed and nested,
   # unless the element with "/" is a column name
   if (length(by) > 1 && any(grepl("/", setdiff(by, columns), fixed = TRUE))) {
-    .mixed_design_error()
+    chains <- lapply(by, function(i) {
+      if (i %in% columns) i else insight::trim_ws(strsplit(i, "/", fixed = TRUE)[[1]])
+    })
+    return(list(by = unique(unlist(chains)), nested = FALSE, chains = chains))
   }
 
   # we also allow lme4-syntax here: if by = "L4/L3/L2", we assume a nested design
   if (length(by) == 1 && grepl("/", by, fixed = TRUE)) {
     # a string such as "C + A/B" mixes crossed and nested
     if (grepl("+", by, fixed = TRUE)) {
-      .mixed_design_error()
+      chains <- lapply(
+        insight::trim_ws(strsplit(by, "+", fixed = TRUE)[[1]]),
+        function(i) insight::trim_ws(strsplit(i, "/", fixed = TRUE)[[1]])
+      )
+      return(list(by = unique(unlist(chains)), nested = FALSE, chains = chains))
     }
     by <- insight::trim_ws(unlist(
       strsplit(by, "/", fixed = TRUE),
@@ -809,11 +861,19 @@ detrend <- degroup
 }
 
 
-.mixed_design_error <- function() {
-  insight::format_error(
-    "Designs that mix nested and crossed grouping are not supported.",
-    "Use either `/` to separate nested levels, e.g. `by = ~ L3/L2`, or `+` to separate crossed groups, e.g. `by = ~ A + B`, but not both." # nolint
-  )
+# Splits a call such as `A + B + C` (for `op = "+"`) into its operands. An
+# operand that is not a call of `op` is returned as a character string.
+.flatten_call <- function(expr, op) {
+  if (is.call(expr) && identical(expr[[1]], as.name(op))) {
+    return(c(
+      .flatten_call(expr[[2]], op),
+      .flatten_call(expr[[3]], op)
+    ))
+  }
+  if (identical(op, "+")) {
+    return(list(expr))
+  }
+  if (is.name(expr)) as.character(expr) else insight::safe_deparse(expr)
 }
 
 

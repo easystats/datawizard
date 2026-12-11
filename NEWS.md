@@ -52,6 +52,12 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* `degroup()` and `demean()` now support designs that mix nested and crossed
+  grouping, e.g. `by = ~ C + A/B` or `by = c("C", "A/B")`. Before, these forms
+  of `by` stopped with an error (#639).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
