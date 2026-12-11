@@ -52,6 +52,11 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+CHANGES
+
+* The README now lists the functions in a table and links to the JOSS paper,
+  the reference page, and the vignettes, instead of repeating examples (#271).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES

@@ -76,231 +76,25 @@ citation("datawizard")
 [![Blog](https://img.shields.io/badge/blog-easystats-orange.svg?colorB=FF9800)](https://easystats.github.io/blog/posts/)
 [![Features](https://img.shields.io/badge/features-datawizard-orange.svg?colorB=2196F3)](https://easystats.github.io/datawizard/reference/index.html)
 
-Most courses and tutorials about statistical modeling assume that you are working with a clean and tidy dataset. In practice, however, a major part of doing statistical modeling is preparing your data--cleaning up values, creating new columns, reshaping the dataset, or transforming some variables. `{datawizard}` provides easy to use tools to perform these common, critical, and sometimes tedious data preparation tasks.
+Most courses and tutorials about statistical modeling assume that you are working with a clean and tidy dataset. In practice, a major part of statistical modeling is preparing the data: cleaning up values, creating new columns, reshaping the dataset, and transforming variables. `{datawizard}` provides tools for these tasks. The [JOSS paper](https://doi.org/10.21105/joss.04684) gives an overview. The [reference page](https://easystats.github.io/datawizard/reference/index.html) lists all functions, and the [vignettes](https://easystats.github.io/datawizard/articles/index.html) show worked examples, including a [translation of common *tidyverse* workflows](https://easystats.github.io/datawizard/articles/tidyverse_translation.html).
 
-## Data wrangling
+| Data wrangling | Data transformation and properties |
+|:---|:---|
+| Select and remove: `data_select()`, `data_remove()`, `data_extract()`, `extract_column_names()` | Standardize and center: `standardize()`, `center()` |
+| Filter: `data_filter()`, `data_match()` | Rescale and normalize: `rescale()`, `normalize()`, `reverse()` |
+| Reorder and rename: `data_relocate()`, `data_rename()`, `data_arrange()` | Rank-transform and winsorize: `ranktransform()`, `winsorize()` |
+| Merge and join: `data_merge()`, `data_join()` | Recode and bin: `recode_values()`, `categorize()` |
+| Reshape: `data_to_long()`, `data_to_wide()`, `data_rotate()` | Convert and replace: `to_numeric()`, `to_factor()`, `convert_na_to()` |
+| Empty rows and columns: `remove_empty()`, `empty_rows()` | Describe: `describe_distribution()`, `data_tabulate()`, `smoothness()` |
 
-### Select, filter and remove variables
-
-The package provides helpers to filter rows meeting certain conditions...
-
-```{r}
-data_match(mtcars, data.frame(vs = 0, am = 1))
-```
-
-... or logical expressions:
-
-```{r}
-data_filter(mtcars, vs == 0 & am == 1)
-```
-
-Finding columns in a data frame, or retrieving the data of selected columns, can be  achieved using `extract_column_names()` or `data_select()`:
+## Example
 
 ```{r}
-# find column names matching a pattern
-extract_column_names(iris, starts_with("Sepal"))
-
-# return data columns matching a pattern
-data_select(iris, starts_with("Sepal")) |> head()
-```
-
-It is also possible to extract one or more variables:
-
-```{r}
-# single variable
-data_extract(mtcars, "gear")
-
-# more variables
-head(data_extract(iris, ends_with("Width")))
-```
-
-Due to the consistent API, removing variables is just as simple:
-
-```{r}
-head(data_remove(iris, starts_with("Sepal")))
-```
-
-### Reorder or rename
-
-```{r}
-head(data_relocate(iris, select = "Species", before = "Sepal.Length"))
-```
-
-```{r}
-head(data_rename(iris, c("Sepal.Length", "Sepal.Width"), c("length", "width")))
-```
-
-### Merge
-
-```{r}
-x <- data.frame(a = 1:3, b = c("a", "b", "c"), c = 5:7, id = 1:3)
-y <- data.frame(c = 6:8, d = c("f", "g", "h"), e = 100:102, id = 2:4)
-
-x
-y
-
-data_merge(x, y, join = "full")
-
-data_merge(x, y, join = "left")
-
-data_merge(x, y, join = "right")
-
-data_merge(x, y, join = "semi", by = "c")
-
-data_merge(x, y, join = "anti", by = "c")
-
-data_merge(x, y, join = "inner")
-
-data_merge(x, y, join = "bind")
-```
-
-### Reshape
-
-A common data wrangling task is to reshape data.
-
-Either to go from wide/Cartesian to long/tidy format
-
-```{r}
-wide_data <- data.frame(replicate(5, rnorm(10)))
-
-head(data_to_long(wide_data))
-```
-
-or the other way
-
-```{r}
-long_data <- data_to_long(wide_data, rows_to = "Row_ID") # Save row number
-
-data_to_wide(long_data,
-  names_from = "name",
-  values_from = "value",
-  id_cols = "Row_ID"
-)
-```
-
-### Empty rows and columns
-
-```{r}
-tmp <- data.frame(
-  a = c(1, 2, 3, NA, 5),
-  b = c(1, NA, 3, NA, 5),
-  c = c(NA, NA, NA, NA, NA),
-  d = c(1, NA, 3, NA, 5)
-)
-
-tmp
-
-# indices of empty columns or rows
-empty_columns(tmp)
-empty_rows(tmp)
-
-# remove empty columns or rows
-remove_empty_columns(tmp)
-remove_empty_rows(tmp)
-
-# remove empty columns and rows
-remove_empty(tmp)
-```
-
-### Recode or cut dataframe
-
-```{r}
-set.seed(123)
-x <- sample(1:10, size = 50, replace = TRUE)
-
-table(x)
-
-# cut into 3 groups, based on distribution (quantiles)
-table(categorize(x, split = "quantile", n_groups = 3))
-```
-
-## Data Transformations
-
-The packages also contains multiple functions to help transform data.
-
-### Standardize
-
-For example, to standardize (*z*-score) data:
-
-```{r}
-# before
-summary(swiss)
-
-# after
-summary(standardize(swiss))
-```
-
-### Winsorize
-
-To winsorize data:
-
-```{r}
-# before
-anscombe[5:8]
-
-# after
-winsorize(anscombe[5:8])
-```
-
-### Center
-
-To grand-mean center data
-
-```{r}
-center(anscombe)
-```
-
-### Ranktransform
-
-To rank-transform data:
-
-```{r}
-# before
-head(trees)
-
-# after
-head(ranktransform(trees))
-```
-
-### Rescale
-
-To rescale a numeric variable to a new range:
-
-```{r}
-change_scale(c(0, 1, 5, -5, -2))
-```
-
-### Rotate or transpose
-
-```{r}
-x <- mtcars[1:3, 1:4]
-
-x
-
-data_rotate(x)
-```
-
-
-## Data properties
-
-`datawizard` provides a way to provide comprehensive descriptive summary for all variables in a dataframe:
-
-```{r}
-data(iris)
-describe_distribution(iris)
-```
-
-Or even just a variable
-
-```{r}
-describe_distribution(mtcars$wt)
-```
-
-There are also some additional data properties that can be computed using this package.
-
-```{r}
-x <- (-10:10)^3 + rnorm(21, 0, 100)
-smoothness(x, method = "diff")
+iris |>
+  data_filter(Species %in% c("versicolor", "virginica")) |>
+  data_select(starts_with("Sepal")) |>
+  standardize() |>
+  head()
 ```
 
 ## Function design and pipe-workflow
