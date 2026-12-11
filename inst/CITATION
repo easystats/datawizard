@@ -1,3 +1,5 @@
+citation(auto = meta)
+
 bibentry(
   bibtype="Article",
   title="{datawizard}: An {R} Package for Easy Data Preparation and Statistical Transformations",

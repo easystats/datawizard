@@ -2,6 +2,8 @@
 
 BUG FIXES
 
+* `citation("datawizard")` returns an entry for the package in addition to the entry for the JOSS paper (easystats/easystats#319).
+
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
   now gives a match that ignores case. Before, `ignore_case` had no effect
   there, so `data_select(mtcars, "^C", regex = TRUE, ignore_case = TRUE)` found
