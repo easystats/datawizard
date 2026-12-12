@@ -1,5 +1,11 @@
 # datawizard (development)
 
+CHANGES
+
+* New vignette "Cleaning a real-world dataset: World Bank population data", a
+  worked example of filtering, reshaping, selecting, renaming, relocating, and
+  summarising a messy dataset with `{datawizard}` functions (#90).
+
 BUG FIXES
 
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`

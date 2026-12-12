@@ -1,0 +1,189 @@
+---
+title: "Cleaning a real-world dataset: World Bank population data"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  \usepackage[utf8]{inputenc}
+  %\VignetteIndexEntry{Cleaning a real-world dataset: World Bank population data}
+  %\VignetteEngine{knitr::rmarkdown}
+---
+
+```{r setup, message=FALSE, warning=FALSE, include=FALSE}
+library(knitr)
+options(knitr.kable.NA = "")
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  eval = TRUE
+)
+
+# `world_bank_pop` ships with 'tidyr'. Chunks are only evaluated if it is
+# installed (cf easystats/easystats#317).
+all_deps_available <- requireNamespace("tidyr", quietly = TRUE) &&
+  getRversion() >= "4.1.0"
+knitr::opts_chunk$set(eval = all_deps_available)
+
+if (all_deps_available) {
+  library(datawizard)
+}
+```
+
+This vignette cleans a messy, real-world dataset using only `{datawizard}` functions. The data come from the World Bank and are available as `world_bank_pop` in the `{tidyr}` package, so no download is needed. The steps are the ones that occur in most data preparation tasks: filtering rows, reshaping from wide to long and back, selecting, renaming and relocating columns, creating new variables, and summarising by group. For a function-by-function comparison with the 'tidyverse', see `vignette("tidyverse_translation")`.
+
+## Inspect the raw data
+
+The data contain four population indicators for 266 entries from 2000 to 2017. Each year is a separate column, and each indicator is a separate row.
+
+```{r}
+raw <- as.data.frame(tidyr::world_bank_pop)
+dim(raw)
+head(raw[, 1:6])
+unique(raw$indicator)
+```
+
+The indicator codes are `SP.POP.TOTL` (total population), `SP.POP.GROW` (annual population growth in percent), `SP.URB.TOTL` (urban population) and `SP.URB.GROW` (annual urban population growth in percent).
+
+The `country` column holds three-letter codes. Some of them are not countries but aggregates, such as `WLD` (world) or `EAS` (East Asia and Pacific). Keeping them would count the same people several times.
+
+## Drop aggregates
+
+The data have no column that marks aggregates, so we list their codes. The vector below contains the region, income group and lending group codes that occur in this dataset. The codes follow the [World Bank country and lending groups](https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups) classification.
+
+```{r}
+aggregates <- c(
+  # world
+  "WLD",
+  # regions
+  "AFE", "AFW", "ARB", "CEB", "EAP", "EAS", "ECA", "ECS", "EUU", "LAC", "LCN",
+  "MEA", "MNA", "NAC", "SAS", "SSA", "SSF", "TEA", "TEC", "TLA", "TMN", "TSA",
+  "TSS",
+  # income groups
+  "HIC", "LIC", "LMC", "LMY", "MIC", "UMC",
+  # lending groups and other classifications
+  "IBD", "IBT", "IDA", "IDB", "IDX", "INX", "CSS", "EAR", "EMU", "FCS", "HPC",
+  "LDC", "LTE", "OED", "OSS", "PRE", "PSS", "PST", "SST"
+)
+
+# all aggregate codes must be present in the data
+all(aggregates %in% raw$country)
+
+countries <- data_filter(raw, !country %in% aggregates)
+nrow(countries) / 4
+```
+
+`data_filter()` accepts logical expressions, as `dplyr::filter()` does. The last line divides by four because each country has four indicator rows. The result is the number of remaining countries and territories.
+
+## Years to long format
+
+Each year is a column. For plotting and modeling, we need one row per country, indicator and year. `data_to_long()` stacks the year columns. We select them with a regular expression.
+
+```{r}
+long <- data_to_long(
+  countries,
+  select = "^[0-9]{4}$",
+  regex = TRUE,
+  names_to = "year",
+  values_to = "value"
+)
+head(long)
+```
+
+The new `year` column is character. We convert it to numeric with `data_modify()`.
+
+```{r}
+long <- data_modify(long, year = as.numeric(year))
+str(long)
+```
+
+## Indicators to wide format
+
+The `indicator` column mixes four different variables in one column. `data_to_wide()` gives each indicator its own column, so that one row describes one country in one year.
+
+```{r}
+wide <- data_to_wide(
+  long,
+  id_cols = c("country", "year"),
+  names_from = "indicator",
+  values_from = "value"
+)
+head(wide)
+```
+
+## Select and rename
+
+We keep the identifiers, the total population and the growth rate, and rename the cryptic codes.
+
+```{r}
+clean <- data_select(wide, c("country", "year", "SP.POP.TOTL", "SP.POP.GROW"))
+clean <- data_rename(
+  clean,
+  select = c("SP.POP.TOTL", "SP.POP.GROW"),
+  replacement = c("population", "growth_pct")
+)
+head(clean)
+```
+
+`data_rename()` matches `select` and `replacement` by position.
+
+## Derive and relocate a variable
+
+Population in millions is easier to read than raw counts. `data_modify()` creates the new column, and `data_relocate()` places it directly after `year`.
+
+```{r}
+clean <- data_modify(clean, population_millions = population / 1e6)
+clean <- data_relocate(clean, select = "population_millions", after = "year")
+head(clean)
+```
+
+## Summarise by group
+
+We want the mean growth rate per country, and we want to know which countries grew fastest. `data_group()` and `data_summary()` compute the mean by group.
+
+```{r}
+by_country <- data_group(clean, "country")
+growth <- data_summary(
+  by_country,
+  mean_growth = mean(growth_pct, na.rm = TRUE)
+)
+growth <- as.data.frame(growth)
+head(growth[order(-growth$mean_growth), ])
+```
+
+Without a grouped data frame, `by` does the same in one call. The next example computes the total population of all remaining countries per year.
+
+```{r}
+totals <- data_summary(
+  clean,
+  total_millions = sum(population_millions, na.rm = TRUE),
+  by = "year"
+)
+head(totals)
+```
+
+## Check against the published total
+
+The sum over countries should be close to the world aggregate that we dropped, which is a consistency check for the aggregate filter.
+
+```{r}
+world <- data_filter(raw, country == "WLD" & indicator == "SP.POP.TOTL")
+c(
+  sum_of_countries = totals$total_millions[totals$year == 2017],
+  world_aggregate = world[["2017"]] / 1e6
+)
+```
+
+## Summary
+
+The workflow used these functions:
+
+| Step                      | Function                          |
+|---------------------------|-----------------------------------|
+| Drop aggregates           | `data_filter()`                   |
+| Years to long             | `data_to_long()`                  |
+| Indicators to wide        | `data_to_wide()`                  |
+| Select, rename, relocate  | `data_select()`, `data_rename()`, `data_relocate()` |
+| Derive variables          | `data_modify()`                   |
+| Summarise by group        | `data_group()`, `data_summary()`  |
