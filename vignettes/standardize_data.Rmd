@@ -292,6 +292,10 @@ rbind(
 The **means** and the **SD** appear as fairly similar (0 and 1)...
 
 ```{r, fig.width=7, fig.height=4.5, results='markup', fig.align='center'}
+#| fig.alt: >-
+#|   Overlaid density curves of standardized Subjective_Valence for variable-
+#|   wise, participant-wise and full standardization, each in its own color.
+#|   The three distributions are similar.
 library(see)
 library(ggplot2)
 
@@ -373,6 +377,10 @@ Let's do a **correlation** between the **variable-wise and participant-wise
 methods**.
 
 ```{r, fig.width=7, fig.height=4.5, results='markup', fig.align='center'}
+#| fig.alt: >-
+#|   Scatter plot of participant-wise against variable-wise standardized
+#|   Subjective_Valence, points shaded by the original value, with a black
+#|   linear fit and the correlation r in the title.
 r <- cor.test(
   Z_VariableWise$Subjective_Valence,
   Z_ParticipantWise$Subjective_Valence
