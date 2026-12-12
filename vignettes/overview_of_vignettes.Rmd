@@ -30,6 +30,7 @@ All package vignettes are available at [https://easystats.github.io/datawizard/]
 
 * [Coming from 'tidyverse'](https://easystats.github.io/datawizard/articles/tidyverse_translation.html)
 * [A quick summary of selection syntax in `{datawizard}`](https://easystats.github.io/datawizard/articles/selection_syntax.html)
+* [Cleaning a real-world dataset: World Bank population data](https://easystats.github.io/datawizard/articles/world_bank_example.html)
 
 
 ## Statistical Transformations
