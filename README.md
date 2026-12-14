@@ -57,7 +57,6 @@ badge](https://easystats.r-universe.dev/badges/datawizard)](https://easystats.r-
 |----|----|----|
 | Release | CRAN | `install.packages("datawizard")` |
 | Development | r-universe | `install.packages("datawizard", repos = "https://easystats.r-universe.dev")` |
-| Development | GitHub | `remotes::install_github("easystats/datawizard")` |
 
 > **Tip**
 >
