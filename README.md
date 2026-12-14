@@ -51,7 +51,7 @@ It covers two aspects of data preparation:
 [![datawizard status
 badge](https://easystats.r-universe.dev/badges/datawizard)](https://easystats.r-universe.dev)
 [![codecov](https://codecov.io/gh/easystats/datawizard/branch/main/graph/badge.svg)](https://app.codecov.io/gh/easystats/datawizard)
-[![R-CMD-check](https://github.com/easystats/datawizard/workflows/R-CMD-check/badge.svg?branch=main)](https://github.com/easystats/datawizard/actions)
+[![R-CMD-check](https://github.com/easystats/datawizard/actions/workflows/R-CMD-check-main.yaml/badge.svg?branch=main)](https://github.com/easystats/datawizard/actions/workflows/R-CMD-check-main.yaml)
 
 | Type | Source | Command |
 |----|----|----|
