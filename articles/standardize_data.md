@@ -253,7 +253,10 @@ The **means** and the **SD** appear as fairly similar (0 and 1)…
 `  ``see``::`[`theme_modern`](https://easystats.github.io/see/reference/theme_modern.html)`(``)`` ``+`\
 `  `[`labs`](https://ggplot2.tidyverse.org/reference/labs.html)`(``color ``=`` ``""``)`
 
-![](standardize_data_files/figure-html/unnamed-chunk-13-1.png)
+![Overlaid density curves of standardized Subjective_Valence for
+variable- wise, participant-wise and full standardization, each in its
+own color. The three distributions are
+similar.](standardize_data_files/figure-html/unnamed-chunk-13-1.png)
 
 and so do the marginal distributions…
 
@@ -328,7 +331,10 @@ participant-wise methods**.
 `  `[`ggtitle`](https://ggplot2.tidyverse.org/reference/labs.html)`(`[`paste0`](https://rdrr.io/r/base/paste.html)`(``"r = "``, `[`round`](https://rdrr.io/r/base/Round.html)`(``r``$``estimate``, ``2``)``)``)`` ``+`\
 `  ``see``::`[`theme_modern`](https://easystats.github.io/see/reference/theme_modern.html)`(``)`
 
-![](standardize_data_files/figure-html/unnamed-chunk-16-1.png)
+![Scatter plot of participant-wise against variable-wise standardized
+Subjective_Valence, points shaded by the original value, with a black
+linear fit and the correlation r in the
+title.](standardize_data_files/figure-html/unnamed-chunk-16-1.png)
 
 While the three standardization methods roughly present the same
 characteristics at a general level (mean 0 and SD 1) and a similar
