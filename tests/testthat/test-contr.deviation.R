@@ -65,6 +65,8 @@ test_that("contr.wsum", {
 
   expect_error(contr.wsum(x, ref = "5"), "single level")
   expect_error(contr.wsum(factor("a")), "two levels")
+  with_unused_level <- factor(x, levels = c(levels(x), "unused"))
+  expect_error(contr.wsum(with_unused_level), "at least one observation")
   expect_error(contr.wsum(c("a", "b", NA, NA)), "full factor data")
   d <- data.frame(y = mtcars$mpg, g = x)
   expect_error(
