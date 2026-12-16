@@ -81,10 +81,11 @@ test_that("empty_rows keeps row names and handles mixed column types", {
     c = factor(c("u", NA, "", "v")),
     d = as.Date(c("2020-01-01", NA, NA, "2020-01-02")),
     e = c(TRUE, NA, NA, FALSE),
-    row.names = c("r1", "r2", "r3", "r4")
+    row.names = c("r1", "r2", "r3", "r4"),
+    stringsAsFactors = FALSE
   )
   expect_identical(empty_rows(tmp), c(r2 = 2L, r3 = 3L))
-  expect_identical(dim(remove_empty_rows(tmp)), c(2L, 5L))
+  expect_identical(remove_empty_rows(tmp), tmp[c(1L, 4L), , drop = FALSE])
   expect_identical(empty_rows(as.matrix(tmp[1:3, c("a", "b")])), c(r2 = 2L, r3 = 3L))
 })
 
@@ -94,5 +95,5 @@ test_that("empty_rows works with date-time columns", {
     t = as.POSIXct(c("2020-01-01 10:00", NA, "2020-01-02 11:00"), tz = "UTC")
   )
   expect_identical(empty_rows(tmp), 2L)
-  expect_identical(nrow(remove_empty_rows(tmp)), 2L)
+  expect_identical(remove_empty_rows(tmp), tmp[c(1L, 3L), , drop = FALSE])
 })
