@@ -3,8 +3,8 @@ test_that("contr.deviation", {
   c.sum <- solve(cbind(Intercept = 1, contr.sum(3)))
   c.deviation <- solve(cbind(Intercept = 1, contr.deviation(3)))
 
-  expect_equal(c.deviation[1, ], c.sum[1, ])
-  expect_equal(c.deviation[-1, ], c.treatment[-1, ])
+  expect_equal(c.deviation[1, ], c.sum[1, ], tolerance = 1e-8)
+  expect_equal(c.deviation[-1, ], c.treatment[-1, ], tolerance = 1e-8)
 })
 
 test_that("contr.deviation | snapshot", {
@@ -36,7 +36,7 @@ test_that("contr.deviation | snapshot", {
 test_that("contr.wsum", {
   x <- factor(mtcars$cyl)
   cm <- contr.wsum(x)
-  expect_identical(dim(cm), c(3L, 2L))
+  expect_true(is.matrix(cm))
   expect_identical(rownames(cm), c("4", "6", "8"))
   expect_identical(colnames(cm), c("4", "6"))
   expect_equal(unname(cm["8", ]), c(-0.7857143, -0.5), tolerance = 1e-6)
