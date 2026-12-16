@@ -302,7 +302,13 @@ data_to_long <- function(
     # row names in `[.data.frame`
     row_index <- rep_len(seq_len(nrow(not_stacked)), nrow(stacked_data))
     not_stacked <- structure(
-      lapply(not_stacked, function(i) i[row_index]),
+      lapply(not_stacked, function(i) {
+        if (length(dim(i)) == 2L) {
+          i[row_index, , drop = FALSE]
+        } else {
+          i[row_index]
+        }
+      }),
       names = names(not_stacked),
       class = "data.frame",
       row.names = .set_row_names(length(row_index))

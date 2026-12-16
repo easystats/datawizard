@@ -52,6 +52,16 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+* `empty_rows()` now handles date-time (`POSIXct`) columns.
+
+CHANGES
+
+* `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
+  20 pivoted columns, and additional unpivoted columns.
+
+* `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
+  times faster on a data frame with 100,000 rows and 25 numeric columns.
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
@@ -71,15 +81,6 @@ BREAKING CHANGES
   string such as `by = "C + A/B"` gave the same error (#722).
 
 CHANGES
-
-* `data_to_long()` is faster when the data has columns that are not pivoted.
-  On a data frame with 1e5 rows and 20 pivoted columns, it runs about 5 times
-  faster.
-
-* `remove_empty_rows()`, `remove_empty()` and `empty_rows()` are faster on data
-  frames with many numeric columns. On a data frame with 1e5 rows and 25
-  columns, they run about 100 times faster. They also no longer fail for data frames
-  with date-time (`POSIXct`) columns.
 
 * New function `collapse_levels()` merges sparse levels of factors and character
   vectors. Nominal levels merge into one level, and ordered levels merge with a
