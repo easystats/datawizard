@@ -57,7 +57,7 @@ BUG FIXES
 CHANGES
 
 * `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
-  20 pivoted columns, and additional unpivoted columns.
+  20 pivoted columns, and additional columns outside the pivot.
 
 * `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
   times faster on a data frame with 100,000 rows and 25 numeric columns.
