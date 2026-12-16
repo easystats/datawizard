@@ -7,15 +7,18 @@
 contr.wsum(x, ref = NULL, ...)
 }
 \arguments{
-\item{x}{A factor, or a vector that is coerced to a factor. \code{NA} values are
-ignored when computing the group sizes.}
+\item{x}{A factor, or a vector that is coerced to a factor. At least one
+level must have multiple observations. \code{NA} values do not count toward
+group sizes.}
 
 \item{ref}{The reference level, given as a level name. The reference level
 has no column in the contrast matrix. By default, the last level.}
 
-\item{...}{Currently ignored. A \code{contrasts} argument gives an error,
-because it means that \code{contr.wsum()} was called with the levels instead of
-the data, for example as \code{contrasts = list(g = "contr.wsum")} in a model.}
+\item{...}{A \code{contrasts} argument gives an error. R passes only the
+levels to contrast functions supplied by name or as a function, for example
+with \code{contrasts = list(g = "contr.wsum")} or
+\code{contrasts = list(g = contr.wsum)} in a model. Assign the contrast matrix
+directly with \code{contrasts(x) <- contr.wsum(x)}.}
 }
 \value{
 A contrast matrix with one row per level of \code{x}, in the order of the
@@ -41,6 +44,11 @@ sample mean of the outcome. The contrasts depend on the data, and have to be
 recomputed if the data changes. Thus, assign the matrix to the factor with
 \code{contrasts(x) <- contr.wsum(x)}. The function returns the same matrix as
 \code{wec::contr.wec()}, see Nieuwenhuis et al. (2017).
+
+Select complete cases for the outcome and all predictors in the model
+before building the contrast matrix. Otherwise, \code{lm()} can drop rows after
+the matrix is computed, and the intercept may differ from the mean of
+the outcomes used in the model.
 }
 \examples{
 mtcars$cyl_f <- factor(mtcars$cyl)
