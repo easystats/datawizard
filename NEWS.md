@@ -8,6 +8,12 @@ NEW FUNCTIONS
 
 BUG FIXES
 
+* `to_numeric()` on a character vector with negative numbers or missing values
+  returned factor codes. For example, `to_numeric(c("-1", "2"))` returned
+  `c(1, 2)` and `to_numeric(c("1", NA, "3"))` returned `c(1, NA, 2)`. Both now
+  return the numbers. Setting `lowest` no longer returns only `NA` when the
+  vector has missing values.
+
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
   now gives a match that ignores case. Before, `ignore_case` had no effect
   there, so `data_select(mtcars, "^C", regex = TRUE, ignore_case = TRUE)` found
@@ -67,6 +73,9 @@ CHANGES
 
 * `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
   times faster on a data frame with 100,000 rows and 25 numeric columns.
+
+* `to_numeric()` on character vectors is faster when the vector has many
+  repeated values, because it parses each distinct value once.
 
 # datawizard 1.5.0
 
