@@ -74,6 +74,9 @@ CHANGES
 * `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
   times faster on a data frame with 100,000 rows and 25 numeric columns.
 
+* `to_numeric()` on character vectors is faster when the vector has many
+  repeated values, because it parses each distinct value once.
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
@@ -93,9 +96,6 @@ BREAKING CHANGES
   string such as `by = "C + A/B"` gave the same error (#722).
 
 CHANGES
-
-* `to_numeric()` on character vectors is faster when the vector has many
-  repeated values, because it parses each distinct value once.
 
 * New function `collapse_levels()` merges sparse levels of factors and character
   vectors. Nominal levels merge into one level, and ordered levels merge with a

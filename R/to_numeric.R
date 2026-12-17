@@ -311,7 +311,7 @@ to_numeric.character <- function(
     FUN.VALUE = numeric(1L),
     USE.NAMES = FALSE
   )
-  if (all(!is.na(parsed) | is.na(unique_x))) {
+  if (all(!is.na(parsed) | is.nan(parsed) | is.na(unique_x))) {
     out <- parsed[match(x, unique_x)]
   } else {
     out <- to_numeric(as.factor(x), dummy_factors = dummy_factors)
