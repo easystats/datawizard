@@ -57,6 +57,7 @@ reference:
   - subtitle: "Others"
     contents:
     - contr.deviation
+    - contr.wsum
 
   - title: Data Properties
     desc: |
