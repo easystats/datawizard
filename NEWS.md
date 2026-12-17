@@ -13,6 +13,9 @@ BUG FIXES
   `c(1, 2)` and `to_numeric(c("1", NA, "3"))` returned `c(1, NA, 2)`. Both now
   return the numbers. Setting `lowest` no longer returns only `NA` when the
   vector has missing values.
+* `skewness()` and `kurtosis()` return `NA` for the estimate and the standard
+  error when all values are identical. Before, the estimate was `NaN` and the
+  standard error was a number or 0, depending on the number of values.
 
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
   now gives a match that ignores case. Before, `ignore_case` had no effect
