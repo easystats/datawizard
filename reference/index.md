@@ -118,6 +118,8 @@ Convenient functions for common linear transformations
 
 - [`contr.deviation()`](https://easystats.github.io/datawizard/reference/contr.deviation.md)
   : Deviation Contrast Matrix
+- [`contr.wsum()`](https://easystats.github.io/datawizard/reference/contr.wsum.md)
+  : Weighted Effect Coding Contrast Matrix
 
 ## Data Properties
 
