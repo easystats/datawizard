@@ -159,10 +159,8 @@ normalize.numeric <- function(x, include_bounds = TRUE, verbose = TRUE, ...) {
   attr(out, "min_value") <- min_value
   attr(out, "vector_length") <- vector_length
   attr(out, "range_difference") <- range_difference
-  # don't add attribute when we call data frame methods
-  if (!isFALSE(dot_args$add_transform_class)) {
-    class(out) <- c("dw_transformer", class(out))
-  }
+  # no class when called from data frame methods
+  out <- .add_transform_class(out, dot_args)
 
   out
 }
