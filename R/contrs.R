@@ -183,7 +183,7 @@ contr.wsum <- function(x, ref = NULL, ...) {
     insight::format_error("Each level of `x` needs at least one observation.")
   }
   # Indirect contrast calls receive only the levels of the factor.
-  if ("contrasts" %in% ...names() || all(tab == 1L)) {
+  if ("contrasts" %in% names(list(...)) || all(tab == 1L)) {
     insight::format_error(
       "`contr.wsum()` needs the full factor data with at least one repeated level.",
       "Assign the contrast matrix directly with `contrasts(x) <- contr.wsum(x)`."
