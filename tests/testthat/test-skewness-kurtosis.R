@@ -251,4 +251,6 @@ test_that("skewness and kurtosis of constant input are NA", {
   out <- skewness(data.frame(a = rep(1, 4), b = c(1, 2, 3, 9)))
   expect_true(is.na(out$Skewness[1]))
   expect_false(is.na(out$Skewness[2]))
+  expect_output(print(skewness(rep(1, 4))), "Skewness is undefined")
+  expect_output(print(kurtosis(rep(1, 4))), "Kurtosis is undefined")
 })

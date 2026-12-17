@@ -439,7 +439,13 @@ as.double.datawizard_skewness <- as.numeric.datawizard_skewness
 #' @export
 print.datawizard_kurtosis <- function(x, digits = 3, test = FALSE, ...) {
   out <- summary(x, test = test)
-  cat(insight::export_table(out, digits = digits))
+  # `export_table()` treats a table with only missing values as empty, which
+  # happens when the values have no variation
+  if (all(vapply(out, function(i) all(is.na(i)), logical(1L)))) {
+    cat(colnames(out)[1], "is undefined, because the values have no variation.\n")
+  } else {
+    cat(insight::export_table(out, digits = digits))
+  }
   invisible(x)
 }
 
