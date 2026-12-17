@@ -1,5 +1,11 @@
 # datawizard (development)
 
+NEW FUNCTIONS
+
+* New function `contr.wsum()` to build weighted effect coding contrasts. In a
+  regression, the coefficients are deviations from the sample mean instead of
+  the unweighted mean of the group means (#363).
+
 BUG FIXES
 
 * `skewness()` and `kurtosis()` return `NA` for the estimate and the standard
@@ -55,6 +61,16 @@ BUG FIXES
   affected data read with `data_read(convert_factors = FALSE)` from Stata, SAS,
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
+
+* `empty_rows()` now handles date-time (`POSIXct`) columns.
+
+CHANGES
+
+* `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
+  20 pivoted columns, and additional columns outside the pivot.
+
+* `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
+  times faster on a data frame with 100,000 rows and 25 numeric columns.
 
 # datawizard 1.5.0
 
