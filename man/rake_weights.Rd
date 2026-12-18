@@ -35,8 +35,8 @@ between the weighted and the target proportions is below this value.}
 }
 \value{
 A numeric vector of weights with length \code{nrow(data)}. The weights
-have mean 1 among rows with complete raking variables and a nonmissing
-starting weight. Other rows receive \code{NA}.
+have mean 1 across complete rows. A row receives \code{NA} if a raking variable
+or its starting weight is missing.
 }
 \description{
 Computes weights so that the weighted marginal distributions of

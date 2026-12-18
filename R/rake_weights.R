@@ -22,8 +22,8 @@
 #' @param verbose Toggle warnings.
 #'
 #' @return A numeric vector of weights with length `nrow(data)`. The weights
-#' have mean 1 among rows with complete raking variables and a nonmissing
-#' starting weight. Other rows receive `NA`.
+#' have mean 1 across complete rows. A row receives `NA` if a raking variable
+#' or its starting weight is missing.
 #'
 #' @details Each cycle scales the weights within the levels of one variable so
 #' that the weighted proportions of that variable equal the target proportions,

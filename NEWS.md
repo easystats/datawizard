@@ -2,12 +2,12 @@
 
 NEW FUNCTIONS
 
+* New function `rake_weights()` uses iterative proportional fitting to match
+  sample weights to known population margins (#147).
+
 * New function `contr.wsum()` to build weighted effect coding contrasts. In a
   regression, the coefficients are deviations from the sample mean instead of
   the unweighted mean of the group means (#363).
-
-* New function `rake_weights()` uses iterative proportional fitting to match
-  sample weights to known population margins (#147).
 
 BUG FIXES
 
