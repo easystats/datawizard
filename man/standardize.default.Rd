@@ -12,6 +12,7 @@
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 )
 }
@@ -44,6 +45,13 @@ offsets are standardized by one-sd (similar to the response).
 \item (For \code{mediate} models, the \code{include_response} refers to the outcome in
 the y model; m model's response will always be standardized when possible).
 }}
+
+\item{center}{Logical. If \code{TRUE} (default), variables are centered and scaled.
+If \code{FALSE}, variables are only scaled (divided by their SD, or MAD if
+\code{robust = TRUE}, and by two SD if \code{two_sd = TRUE}), so that 0 keeps its
+meaning. This applies to the response as well, if it is standardized. The
+intercept and, in models with interactions, the lower-order terms depend
+on the centering. \code{center = FALSE} is not supported for \code{mediate} models.}
 
 \item{...}{Arguments passed to or from other methods.}
 }

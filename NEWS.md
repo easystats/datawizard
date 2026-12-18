@@ -80,6 +80,11 @@ CHANGES
 * `to_numeric()` on character vectors is faster when the vector has many
   repeated values, because it parses each distinct value once.
 
+CHANGES
+
+* `standardize()` for models gets a `center` argument. With `center = FALSE`,
+  the model is refitted on variables that are scaled but not centered (#164).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
