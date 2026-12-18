@@ -72,6 +72,7 @@ Suggests:
     rmarkdown,
     rstanarm,
     see,
+    survey,
     testthat (>= 3.2.1),
     tibble,
     tidyr,
