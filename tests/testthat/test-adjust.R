@@ -213,3 +213,74 @@ test_that("adjust keeps values on their rows when the model drops rows", {
   adj <- adjust(d, effect = "wt", select = "mpg", na.action = na.exclude)
   expect_equal(adj$mpg, unname(stats::residuals(m)), tolerance = 1e-6)
 })
+
+test_that("adjust with design keeps the effect of the design columns", {
+  d <- mtcars[c("mpg", "wt", "hp")]
+  # oracle: the residuals of the full model plus the contribution of `hp`
+  m <- stats::lm(mpg ~ 1 + wt + hp, data = d)
+  b <- stats::coef(m)
+  adj <- adjust(d, effect = "wt", design = "hp", select = "mpg")
+  expect_equal(adj$mpg, unname(stats::residuals(m) + b["hp"] * (d$hp - mean(d$hp))), tolerance = 1e-6)
+  expect_equal(mean(adj$mpg), 0, tolerance = 1e-6)
+  expect_identical(adj$wt, d$wt)
+
+  # formula input, and `keep_intercept`
+  adj2 <- adjust(d, effect = ~wt, design = ~hp, select = "mpg", keep_intercept = TRUE)
+  expect_equal(adj2$mpg, unname(d$mpg - b["wt"] * (d$wt - mean(d$wt))), tolerance = 1e-6)
+
+  # without `design`, the result is unchanged
+  expect_equal(
+    adjust(d, effect = c("wt", "hp"), select = "mpg")$mpg,
+    unname(stats::residuals(m)),
+    tolerance = 1e-6
+  )
+})
+
+test_that("adjust with design uses sum coding and drops unused factor levels", {
+  d <- mtcars[c("mpg", "wt")]
+  d$cyl <- factor(mtcars$cyl, levels = c("2", "4", "6", "8"))
+  model <- stats::lm(mpg ~ wt + cyl, d, contrasts = list(cyl = "contr.sum"))
+  b <- stats::coef(model)
+  expected <- unname(d$mpg - b["(Intercept)"] - b["wt"] * d$wt)
+  expect_equal(adjust(d, effect = "wt", design = "cyl", select = "mpg")$mpg, expected, tolerance = 1e-6)
+
+  d$cyl <- stats::relevel(d$cyl, "8")
+  expect_equal(adjust(d, effect = "wt", design = "cyl", select = "mpg")$mpg, expected, tolerance = 1e-6)
+  explicit <- adjust(d, effect = "wt", design = "cyl", select = "mpg", contrasts = list(cyl = "contr.helmert"))
+  expect_equal(explicit$mpg, expected, tolerance = 1e-6)
+
+  factor_only <- adjust(d, effect = character(), design = "cyl", select = "mpg")
+  group_mean <- mean(tapply(d$mpg, droplevels(d$cyl), mean))
+  expect_equal(factor_only$mpg, d$mpg - group_mean, tolerance = 1e-6)
+})
+
+test_that("adjust restores centered design terms on fitted rows", {
+  d <- mtcars[c("mpg", "wt", "hp")]
+  d$mpg[3] <- NA_real_
+  weights <- c(NA, rep(1, nrow(d) - 1L))
+  model <- stats::lm(mpg ~ wt + hp, d, na.action = stats::na.exclude, weights = weights)
+  used <- !is.na(stats::residuals(model))
+  expected <- unname(stats::residuals(model))
+  expected[used] <- expected[used] + stats::coef(model)["hp"] * (d$hp[used] - mean(d$hp[used]))
+  out <- adjust(d, effect = "wt", design = "hp", select = "mpg", na.action = stats::na.exclude, weights = weights)
+  expect_equal(out$mpg, expected, tolerance = 1e-6)
+})
+
+test_that("adjust with design, multilevel", {
+  skip_if_not_installed("lme4")
+  d <- mtcars[c("mpg", "wt", "hp")]
+  d$cyl <- factor(mtcars$cyl)
+  m <- lme4::lmer(mpg ~ 1 + wt + hp + (1 | cyl), data = d)
+  adj <- adjust(d, effect = c("wt", "cyl"), design = "hp", select = "mpg", multilevel = TRUE)
+  expect_equal(
+    adj$mpg,
+    unname(stats::residuals(m) + lme4::fixef(m)["hp"] * (d$hp - mean(d$hp))),
+    tolerance = 1e-4
+  )
+})
+
+test_that("adjust with design, errors", {
+  expect_error(adjust(mtcars, design = "hp", additive = TRUE), regex = "not supported")
+  expect_error(adjust(mtcars, design = "hp", bayesian = TRUE), regex = "not supported")
+  expect_error(adjust(mtcars, design = "nope"), regex = "Can't find")
+})

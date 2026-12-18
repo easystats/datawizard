@@ -13,6 +13,16 @@
 #' @param data A data frame.
 #' @param effect Character vector of column names to be adjusted for (regressed
 #'   out). If `NULL` (the default), all variables will be selected.
+#' @param design Character vector (or formula) of column names that are included
+#'   in the model, but whose effect is not removed from the adjusted variables.
+#'   The model is fitted with `effect` and `design`, then the contribution of
+#'   the `design` terms is added back to the residuals. Numeric predictors are
+#'   centered on the rows used by the fit, and categorical predictors use sum
+#'   contrasts by default in linear models. This gives the same result as setting
+#'   the coefficients of the `design` terms to zero in that parameterization.
+#'   `design` is not supported with
+#'   `additive = TRUE` or `bayesian = TRUE`, and with `multilevel = TRUE`
+#'   it must contain numeric columns only.
 #' @param multilevel If `TRUE`, the factors are included as random factors.
 #'   Else, if `FALSE` (default), they are included as fixed effects in the
 #'   simple regression model.
@@ -74,6 +84,7 @@ adjust <- function(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -91,9 +102,36 @@ adjust <- function(
     effect <- all.vars(effect)
   }
 
+  if (inherits(design, "formula")) {
+    design <- all.vars(design)
+  }
+
   # Find predictors
   if (is.null(effect)) {
     effect <- names(data)
+  }
+
+  if (!is.null(design)) {
+    if (additive || bayesian) {
+      insight::format_error(
+        "`design` is not supported with `additive = TRUE` or `bayesian = TRUE`."
+      )
+    }
+    if (!all(design %in% names(data))) {
+      insight::format_error(
+        paste0(
+          "Can't find the `design` columns in `data`: ",
+          toString(setdiff(design, names(data))),
+          "."
+        )
+      )
+    }
+    if (multilevel && !all(vapply(data[design], is.numeric, logical(1L)))) {
+      insight::format_error(
+        "With `multilevel = TRUE`, `design` must contain numeric columns only."
+      )
+    }
+    effect <- unique(c(effect, design))
   }
 
   if (is.null(select)) {
@@ -131,6 +169,7 @@ adjust <- function(
   out <- data.frame(.ID = seq_len(nrow(data)))
   for (var in select) {
     predictors <- effect[effect != var]
+    design_var <- setdiff(design, var)
     if (additive) {
       predictors_num <- names(data[predictors][vapply(
         data[predictors],
@@ -154,6 +193,7 @@ adjust <- function(
       bayesian = bayesian,
       formula_random = formula_random,
       keep_intercept = keep_intercept,
+      design = design_var,
       ...
     )
     out[var] <- x
@@ -178,10 +218,15 @@ data_adjust <- adjust
   bayesian = FALSE,
   formula_random = NULL,
   keep_intercept = FALSE,
+  design = NULL,
   ...,
   refresh = 0L
 ) {
   # `refresh` is an argument here, so it is not passed twice to rstanarm
+
+  if (!multilevel && length(design) > 0L) {
+    model_formula <- stats::as.formula(model_formula)
+  }
 
   # Additive -----------------------
   if (additive) {
@@ -234,11 +279,23 @@ data_adjust <- adjust
       data = data,
       ...
     )
+  } else if (length(design) > 0L && !"contrasts" %in% ...names()) {
+    model <- stats::lm(
+      model_formula,
+      data = data,
+      ...,
+      contrasts = .adjust_sum_contrasts(model_formula, data)
+    )
   } else {
     model <- stats::lm(model_formula, data = data, ...)
   }
 
   adjusted <- insight::get_residuals(model)
+
+  design_terms <- NULL
+  if (length(design) > 0L) {
+    design_terms <- .adjust_design_terms(model, data, design)
+  }
 
   # Re-add intercept if need be
   if (keep_intercept) {
@@ -250,6 +307,9 @@ data_adjust <- adjust
       intercept <- 0
     }
     adjusted <- adjusted + intercept
+    if (!is.null(design_terms)) {
+      adjusted <- adjusted + design_terms$intercept_shift
+    }
   }
 
   # Deal with missing data, and with rows the model drops because of `...`
@@ -264,6 +324,41 @@ data_adjust <- adjust
   }
   out <- rep(NA, nrow(data))
   out[rows] <- as.vector(adjusted)
+  if (!is.null(design_terms)) {
+    fit_rows <- match(names(design_terms$contribution), rownames(data))
+    out[fit_rows] <- out[fit_rows] + design_terms$contribution
+  }
 
   out
+}
+
+
+.adjust_sum_contrasts <- function(model_formula, data) {
+  predictors <- all.vars(stats::as.formula(model_formula))[-1L]
+  categorical <- vapply(data[predictors], function(x) is.factor(x) || is.character(x), logical(1L))
+  factors <- predictors[categorical]
+  stats::setNames(rep(list("contr.sum"), length(factors)), factors)
+}
+
+
+.adjust_design_terms <- function(model, data, design) {
+  model_matrix <- stats::model.matrix(model)
+  model_terms <- c("(Intercept)", attr(stats::terms(model), "term.labels"))
+  term_names <- model_terms[attr(model_matrix, "assign") + 1L]
+  estimates <- if (inherits(model, "merMod")) lme4::fixef(model) else stats::coef(model)
+  estimates <- estimates[colnames(model_matrix)]
+  estimates[is.na(estimates)] <- 0
+
+  # Re-express numeric predictors and the intercept in centered coordinates.
+  numeric_cols <- term_names %in% names(data)[vapply(data, is.numeric, logical(1L))]
+  centers <- numeric(ncol(model_matrix))
+  centers[numeric_cols] <- colMeans(model_matrix[, numeric_cols, drop = FALSE])
+
+  keep <- term_names %in% design
+  contribution <- as.vector(model_matrix[, keep, drop = FALSE] %*% estimates[keep]) -
+    sum(centers[keep] * estimates[keep])
+  list(
+    contribution = stats::setNames(contribution, rownames(model_matrix)),
+    intercept_shift = sum(centers * estimates)
+  )
 }
