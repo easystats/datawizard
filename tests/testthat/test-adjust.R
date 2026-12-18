@@ -220,23 +220,13 @@ test_that("adjust with design keeps the effect of the design columns", {
   m <- stats::lm(mpg ~ 1 + wt + hp, data = d)
   b <- stats::coef(m)
   adj <- adjust(d, effect = "wt", design = "hp", select = "mpg")
-  expect_equal(adj$mpg, unname(stats::residuals(m) + b["hp"] * d$hp), tolerance = 1e-6)
-  expect_equal(adj$mpg, unname(d$mpg - b["(Intercept)"] - b["wt"] * d$wt), tolerance = 1e-6)
+  expect_equal(adj$mpg, unname(stats::residuals(m) + b["hp"] * (d$hp - mean(d$hp))), tolerance = 1e-6)
+  expect_equal(mean(adj$mpg), 0, tolerance = 1e-6)
   expect_identical(adj$wt, d$wt)
 
   # formula input, and `keep_intercept`
   adj2 <- adjust(d, effect = ~wt, design = ~hp, select = "mpg", keep_intercept = TRUE)
-  expect_equal(adj2$mpg, adj$mpg + b["(Intercept)"], tolerance = 1e-6, ignore_attr = TRUE)
-
-  # factor design: first level is the reference
-  d2 <- data.frame(mpg = mtcars$mpg, wt = mtcars$wt, cyl = factor(mtcars$cyl))
-  m2 <- stats::lm(mpg ~ 1 + wt + cyl, data = d2)
-  adj3 <- adjust(d2, effect = "wt", design = "cyl", select = "mpg")
-  expect_equal(
-    adj3$mpg,
-    unname(d2$mpg - stats::coef(m2)["(Intercept)"] - stats::coef(m2)["wt"] * d2$wt),
-    tolerance = 1e-6
-  )
+  expect_equal(adj2$mpg, unname(d$mpg - b["wt"] * (d$wt - mean(d$wt))), tolerance = 1e-6)
 
   # without `design`, the result is unchanged
   expect_equal(
@@ -244,6 +234,36 @@ test_that("adjust with design keeps the effect of the design columns", {
     unname(stats::residuals(m)),
     tolerance = 1e-6
   )
+})
+
+test_that("adjust with design uses sum coding and drops unused factor levels", {
+  d <- mtcars[c("mpg", "wt")]
+  d$cyl <- factor(mtcars$cyl, levels = c("2", "4", "6", "8"))
+  model <- stats::lm(mpg ~ wt + cyl, d, contrasts = list(cyl = "contr.sum"))
+  b <- stats::coef(model)
+  expected <- unname(d$mpg - b["(Intercept)"] - b["wt"] * d$wt)
+  expect_equal(adjust(d, effect = "wt", design = "cyl", select = "mpg")$mpg, expected, tolerance = 1e-6)
+
+  d$cyl <- stats::relevel(d$cyl, "8")
+  expect_equal(adjust(d, effect = "wt", design = "cyl", select = "mpg")$mpg, expected, tolerance = 1e-6)
+  explicit <- adjust(d, effect = "wt", design = "cyl", select = "mpg", contrasts = list(cyl = "contr.helmert"))
+  expect_equal(explicit$mpg, expected, tolerance = 1e-6)
+
+  factor_only <- adjust(d, effect = character(), design = "cyl", select = "mpg")
+  group_mean <- mean(tapply(d$mpg, droplevels(d$cyl), mean))
+  expect_equal(factor_only$mpg, d$mpg - group_mean, tolerance = 1e-6)
+})
+
+test_that("adjust restores centered design terms on fitted rows", {
+  d <- mtcars[c("mpg", "wt", "hp")]
+  d$mpg[3] <- NA_real_
+  weights <- c(NA, rep(1, nrow(d) - 1L))
+  model <- stats::lm(mpg ~ wt + hp, d, na.action = stats::na.exclude, weights = weights)
+  used <- !is.na(stats::residuals(model))
+  expected <- unname(stats::residuals(model))
+  expected[used] <- expected[used] + stats::coef(model)["hp"] * (d$hp[used] - mean(d$hp[used]))
+  out <- adjust(d, effect = "wt", design = "hp", select = "mpg", na.action = stats::na.exclude, weights = weights)
+  expect_equal(out$mpg, expected, tolerance = 1e-6)
 })
 
 test_that("adjust with design, multilevel", {
@@ -254,7 +274,7 @@ test_that("adjust with design, multilevel", {
   adj <- adjust(d, effect = c("wt", "cyl"), design = "hp", select = "mpg", multilevel = TRUE)
   expect_equal(
     adj$mpg,
-    unname(stats::residuals(m) + lme4::fixef(m)["hp"] * d$hp),
+    unname(stats::residuals(m) + lme4::fixef(m)["hp"] * (d$hp - mean(d$hp))),
     tolerance = 1e-4
   )
 })

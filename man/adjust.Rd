@@ -89,10 +89,11 @@ excludes no columns.}
 \item{design}{Character vector (or formula) of column names that are included
 in the model, but whose effect is not removed from the adjusted variables.
 The model is fitted with \code{effect} and \code{design}, then the contribution of
-the \code{design} terms is added back to the residuals. This equals setting the
-coefficients of the \code{design} terms to zero. Numeric \code{design} columns are
-set to 0 and factor or character columns to their first level when
-computing this contribution. \code{design} is not supported with
+the \code{design} terms is added back to the residuals. Numeric predictors are
+centered on the rows used by the fit, and categorical predictors use sum
+contrasts by default in linear models. This gives the same result as setting
+the coefficients of the \code{design} terms to zero in that parameterization.
+\code{design} is not supported with
 \code{additive = TRUE} or \code{bayesian = TRUE}, and with \code{multilevel = TRUE}
 it must contain numeric columns only.}
 

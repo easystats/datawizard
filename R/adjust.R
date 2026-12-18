@@ -16,10 +16,11 @@
 #' @param design Character vector (or formula) of column names that are included
 #'   in the model, but whose effect is not removed from the adjusted variables.
 #'   The model is fitted with `effect` and `design`, then the contribution of
-#'   the `design` terms is added back to the residuals. This equals setting the
-#'   coefficients of the `design` terms to zero. Numeric `design` columns are
-#'   set to 0 and factor or character columns to their first level when
-#'   computing this contribution. `design` is not supported with
+#'   the `design` terms is added back to the residuals. Numeric predictors are
+#'   centered on the rows used by the fit, and categorical predictors use sum
+#'   contrasts by default in linear models. This gives the same result as setting
+#'   the coefficients of the `design` terms to zero in that parameterization.
+#'   `design` is not supported with
 #'   `additive = TRUE` or `bayesian = TRUE`, and with `multilevel = TRUE`
 #'   it must contain numeric columns only.
 #' @param multilevel If `TRUE`, the factors are included as random factors.
@@ -223,6 +224,10 @@ data_adjust <- adjust
 ) {
   # `refresh` is an argument here, so it is not passed twice to rstanarm
 
+  if (!multilevel && length(design) > 0L) {
+    model_formula <- stats::as.formula(model_formula)
+  }
+
   # Additive -----------------------
   if (additive) {
     # Bayesian
@@ -274,30 +279,22 @@ data_adjust <- adjust
       data = data,
       ...
     )
+  } else if (length(design) > 0L && !"contrasts" %in% ...names()) {
+    model <- stats::lm(
+      model_formula,
+      data = data,
+      ...,
+      contrasts = .adjust_sum_contrasts(model_formula, data)
+    )
   } else {
     model <- stats::lm(model_formula, data = data, ...)
   }
 
   adjusted <- insight::get_residuals(model)
 
-  # Add back the contribution of the `design` terms (their coefficients are
-  # set to zero)
-  design_contribution <- NULL
-  if (length(design) > 0) {
-    data_zero <- data
-    for (d in design) {
-      data_zero[[d]] <- if (is.numeric(data[[d]])) {
-        0
-      } else if (is.factor(data[[d]])) {
-        factor(levels(data[[d]])[1], levels = levels(data[[d]]))
-      } else {
-        sort(unique(data[[d]]))[1]
-      }
-    }
-    design_contribution <- as.vector(
-      stats::predict(model, newdata = data) -
-        stats::predict(model, newdata = data_zero)
-    )
+  design_terms <- NULL
+  if (length(design) > 0L) {
+    design_terms <- .adjust_design_terms(model, data, design)
   }
 
   # Re-add intercept if need be
@@ -310,6 +307,9 @@ data_adjust <- adjust
       intercept <- 0
     }
     adjusted <- adjusted + intercept
+    if (!is.null(design_terms)) {
+      adjusted <- adjusted + design_terms$intercept_shift
+    }
   }
 
   # Deal with missing data, and with rows the model drops because of `...`
@@ -324,9 +324,41 @@ data_adjust <- adjust
   }
   out <- rep(NA, nrow(data))
   out[rows] <- as.vector(adjusted)
-  if (!is.null(design_contribution)) {
-    out[rows] <- out[rows] + design_contribution[rows]
+  if (!is.null(design_terms)) {
+    fit_rows <- match(names(design_terms$contribution), rownames(data))
+    out[fit_rows] <- out[fit_rows] + design_terms$contribution
   }
 
   out
+}
+
+
+.adjust_sum_contrasts <- function(model_formula, data) {
+  predictors <- all.vars(stats::as.formula(model_formula))[-1L]
+  categorical <- vapply(data[predictors], function(x) is.factor(x) || is.character(x), logical(1L))
+  factors <- predictors[categorical]
+  stats::setNames(rep(list("contr.sum"), length(factors)), factors)
+}
+
+
+.adjust_design_terms <- function(model, data, design) {
+  model_matrix <- stats::model.matrix(model)
+  model_terms <- c("(Intercept)", attr(stats::terms(model), "term.labels"))
+  term_names <- model_terms[attr(model_matrix, "assign") + 1L]
+  estimates <- if (inherits(model, "merMod")) lme4::fixef(model) else stats::coef(model)
+  estimates <- estimates[colnames(model_matrix)]
+  estimates[is.na(estimates)] <- 0
+
+  # Re-express numeric predictors and the intercept in centered coordinates.
+  numeric_cols <- term_names %in% names(data)[vapply(data, is.numeric, logical(1L))]
+  centers <- numeric(ncol(model_matrix))
+  centers[numeric_cols] <- colMeans(model_matrix[, numeric_cols, drop = FALSE])
+
+  keep <- term_names %in% design
+  contribution <- as.vector(model_matrix[, keep, drop = FALSE] %*% estimates[keep]) -
+    sum(centers[keep] * estimates[keep])
+  list(
+    contribution = stats::setNames(contribution, rownames(model_matrix)),
+    intercept_shift = sum(centers * estimates)
+  )
 }
