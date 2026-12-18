@@ -425,10 +425,10 @@ test_that("degroup, mixed nested and crossed `by`", {
   mean_c <- stats::ave(d$v, d$C)
   out <- degroup(d, select = "v", by = ~ C + A / B, append = FALSE)
   expect_named(out, c("v_C_between", "v_A_between", "v_B_between", "v_within"))
-  expect_equal(as.vector(out$v_C_between), mean_c)
-  expect_equal(as.vector(out$v_A_between), mean_a)
-  expect_equal(as.vector(out$v_B_between), mean_ab - mean_a)
-  expect_equal(as.vector(out$v_within), d$v - mean_ab - mean_c)
+  expect_identical(as.vector(out$v_C_between), mean_c)
+  expect_identical(as.vector(out$v_A_between), mean_a)
+  expect_identical(as.vector(out$v_B_between), mean_ab - mean_a)
+  expect_equal(as.vector(out$v_within), d$v - mean_ab - mean_c, tolerance = 1e-10)
 
   # equivalent forms of `by`
   expect_identical(out, degroup(d, select = "v", by = c("C", "A/B"), append = FALSE))
