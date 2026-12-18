@@ -544,6 +544,30 @@ test_that("works when unpivoted columns carry other attributes", {
 })
 
 
+test_that("preserves unpivoted matrix columns", {
+  d <- data.frame(id = 1:3, a = 4:6, b = 7:9)
+  d$multiple <- matrix(c(10L, 20L, 30L, 100L, 200L, 300L), nrow = 3L)
+  d$single <- matrix(11:13, ncol = 1L)
+  rows <- rep(1:3, each = 2)
+
+  out <- data_to_long(d, select = c("a", "b"))
+
+  expect_identical(out$multiple, d$multiple[rows, , drop = FALSE])
+  expect_identical(out$single, d$single[rows, , drop = FALSE])
+})
+
+
+test_that("preserves unpivoted data frame columns", {
+  d <- data.frame(id = 1:3, a = 4:6, b = 7:9)
+  d$nested <- data.frame(score = 11:13, group = factor(c("a", "b", "c")))
+  rows <- rep(1:3, each = 2)
+
+  out <- data_to_long(d, select = c("a", "b"))
+
+  expect_identical(out$nested, d$nested[rows, , drop = FALSE])
+})
+
+
 test_that("works with data from data_read(convert_factors = FALSE)", {
   skip_if_not_installed("haven")
   d <- data_read(

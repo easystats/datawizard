@@ -1,6 +1,25 @@
 # datawizard (development)
 
+NEW FUNCTIONS
+
+* New function `contr.wsum()` to build weighted effect coding contrasts. In a
+  regression, the coefficients are deviations from the sample mean instead of
+  the unweighted mean of the group means (#363).
+
+* New function `maybe_to_numeric()` converts a vector to numeric if possible and
+  returns it unchanged otherwise. `coerce_to_numeric()` is now an alias of it
+  (#206).
+
 BUG FIXES
+
+* `to_numeric()` on a character vector with negative numbers or missing values
+  returned factor codes. For example, `to_numeric(c("-1", "2"))` returned
+  `c(1, 2)` and `to_numeric(c("1", NA, "3"))` returned `c(1, NA, 2)`. Both now
+  return the numbers. Setting `lowest` no longer returns only `NA` when the
+  vector has missing values.
+* `skewness()` and `kurtosis()` return `NA` for the estimate and the standard
+  error when all values are identical. Before, the estimate was `NaN` and the
+  standard error was a number or 0, depending on the number of values.
 
 * If `select` is a regular expression with `regex = TRUE`, `ignore_case = TRUE`
   now gives a match that ignores case. Before, `ignore_case` had no effect
@@ -52,11 +71,18 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
+* `empty_rows()` now handles date-time (`POSIXct`) columns.
+
 CHANGES
 
-* New function `maybe_to_numeric()` converts a vector to numeric if possible and
-  returns it unchanged otherwise. `coerce_to_numeric()` is now an alias of it
-  (#206).
+* `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
+  20 pivoted columns, and additional columns outside the pivot.
+
+* `remove_empty_rows()`, `remove_empty()`, and `empty_rows()` run about 100
+  times faster on a data frame with 100,000 rows and 25 numeric columns.
+
+* `to_numeric()` on character vectors is faster when the vector has many
+  repeated values, because it parses each distinct value once.
 
 # datawizard 1.5.0
 

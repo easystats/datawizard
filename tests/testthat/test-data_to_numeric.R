@@ -263,6 +263,16 @@ test_that("to_numeric preserves correct label order", {
   )
 })
 
+test_that("convert character with negative numbers and NA to numeric", {
+  expect_identical(to_numeric(c("-1", "2")), c(-1, 2))
+  expect_identical(to_numeric(c("1", NA, "3")), c(1, NA, 3))
+  expect_identical(to_numeric(c("1.5", "-2", "1.5", "1e2")), c(1.5, -2, 1.5, 100))
+  expect_identical(to_numeric(c("1", NA, "3"), lowest = 0), c(0, NA, 2))
+  expect_identical(to_numeric(c("b", NA, "a")), c(2, NA, 1))
+  expect_identical(to_numeric(c(NA_character_, NA_character_)), c(NA_real_, NA_real_))
+  expect_identical(to_numeric(c("NaN", "1")), c(NaN, 1))
+})
+
 test_that("maybe_to_numeric converts only if possible", {
   expect_identical(maybe_to_numeric(c("1", "2")), c(1, 2))
   expect_identical(maybe_to_numeric(factor(c("3", "4"))), c(3, 4))
