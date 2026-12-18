@@ -142,6 +142,7 @@ articles:
     contents:
       - tidyverse_translation
       - selection_syntax
+      - world_bank_example
 
   - title: Statistical Transformations
     desc: |
