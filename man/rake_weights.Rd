@@ -35,8 +35,8 @@ between the weighted and the target proportions is below this value.}
 }
 \value{
 A numeric vector of weights with length \code{nrow(data)}. The weights
-are scaled to sum to \code{nrow(data)} (mean 1). Rows with a missing value in one
-of the raking variables get the weight \code{NA}.
+have mean 1 among rows with complete raking variables and a nonmissing
+starting weight. Other rows receive \code{NA}.
 }
 \description{
 Computes weights so that the weighted marginal distributions of
@@ -48,10 +48,10 @@ gender.
 \details{
 Each cycle scales the weights within the levels of one variable so
 that the weighted proportions of that variable equal the target proportions,
-and then moves to the next variable. If the margins are inconsistent, or a
-level with a positive target has no cases in \code{data}, the algorithm cannot
-match the targets. The function then errors (empty level) or warns
-(no convergence).
+and then moves to the next variable. Each level with a positive target
+needs at least one complete case with a positive starting weight. The
+function raises an error if this condition fails. It warns if the
+algorithm does not converge.
 }
 \examples{
 d <- data.frame(
@@ -69,4 +69,9 @@ w
 tapply(w, d$gender, sum) / sum(w)
 tapply(w, d$age, sum) / sum(w)
 
+}
+\references{
+Deming, W. E., & Stephan, F. F. (1940). On a least squares adjustment of a
+sampled frequency table when the expected marginal totals are known.
+\emph{The Annals of Mathematical Statistics}, 11(4), 427-444.
 }

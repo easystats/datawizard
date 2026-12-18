@@ -22,15 +22,20 @@
 #' @param verbose Toggle warnings.
 #'
 #' @return A numeric vector of weights with length `nrow(data)`. The weights
-#' are scaled to sum to `nrow(data)` (mean 1). Rows with a missing value in one
-#' of the raking variables get the weight `NA`.
+#' have mean 1 among rows with complete raking variables and a nonmissing
+#' starting weight. Other rows receive `NA`.
 #'
 #' @details Each cycle scales the weights within the levels of one variable so
 #' that the weighted proportions of that variable equal the target proportions,
-#' and then moves to the next variable. If the margins are inconsistent, or a
-#' level with a positive target has no cases in `data`, the algorithm cannot
-#' match the targets. The function then errors (empty level) or warns
-#' (no convergence).
+#' and then moves to the next variable. Each level with a positive target
+#' needs at least one complete case with a positive starting weight. The
+#' function raises an error if this condition fails. It warns if the
+#' algorithm does not converge.
+#'
+#' @references
+#' Deming, W. E., & Stephan, F. F. (1940). On a least squares adjustment of a
+#' sampled frequency table when the expected marginal totals are known.
+#' *The Annals of Mathematical Statistics*, 11(4), 427-444.
 #'
 #' @examples
 #' d <- data.frame(
@@ -139,10 +144,11 @@ rake_weights <- function(
         "`data$", v, "` has values without a target: ", toString(unknown), "."
       ))
     }
-    empty <- names(margins[[v]])[margins[[v]] > 0 & !names(margins[[v]]) %in% observed]
+    supported <- unique(vars[[v]][complete & w > 0])
+    empty <- setdiff(names(margins[[v]])[margins[[v]] > 0], supported)
     if (length(empty) > 0L) {
       insight::format_error(paste0(
-        "`data$", v, "` has no cases for the levels ", toString(empty),
+        "`data$", v, "` has no cases with positive starting weight for the levels ", toString(empty),
         ", which have a positive target."
       ))
     }

@@ -6,6 +6,9 @@ NEW FUNCTIONS
   regression, the coefficients are deviations from the sample mean instead of
   the unweighted mean of the group means (#363).
 
+* New function `rake_weights()` uses iterative proportional fitting to match
+  sample weights to known population margins (#147).
+
 BUG FIXES
 
 * `to_numeric()` on a character vector with negative numbers or missing values
@@ -67,11 +70,6 @@ BUG FIXES
   and some SPSS files and, since haven 2.6.0, from every SPSS, Stata, or SAS
   file.
 
-NEW FUNCTIONS
-
-* New function `rake_weights()` computes weights that make the weighted margins
-  of categorical variables match known population margins, using iterative
-  proportional fitting (#147).
 * `empty_rows()` now handles date-time (`POSIXct`) columns.
 
 CHANGES
