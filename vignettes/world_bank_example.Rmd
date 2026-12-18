@@ -31,17 +31,23 @@ if (all_deps_available) {
 }
 ```
 
-This vignette cleans a messy, real-world dataset using only `{datawizard}` functions. The data come from the World Bank and are available as `world_bank_pop` in the `{tidyr}` package, so no download is needed. The steps are the ones that occur in most data preparation tasks: filtering rows, reshaping from wide to long and back, selecting, renaming and relocating columns, creating new variables, and summarising by group. For a function-by-function comparison with the 'tidyverse', see `vignette("tidyverse_translation")`.
+This vignette cleans a messy, real-world dataset using `{datawizard}` functions for the wrangling steps. The data come from the World Bank and are available as `world_bank_pop` in the `{tidyr}` package, so no download is needed. The steps are the ones that occur in most data preparation tasks: filtering rows, reshaping from wide to long and back, selecting, renaming and relocating columns, creating new variables, and summarising by group. For a function-by-function comparison with the 'tidyverse', see `vignette("tidyverse_translation")`.
 
 ## Inspect the raw data
 
-The data contain four population indicators for 266 entries from 2000 to 2017. Each year is a separate column, and each indicator is a separate row.
+The data contain four population indicators for 266 entries from 2000 to 2017. Each row holds one indicator for one entry, so the 266 entries take 1064 rows. The columns are `country`, `indicator` and one column for each year.
 
 ```{r}
 raw <- as.data.frame(tidyr::world_bank_pop)
 dim(raw)
-head(raw[, 1:6])
 unique(raw$indicator)
+```
+
+The indicators have different scales, with population counts in the millions and growth rates in percent. The next chunk therefore prints only the total population rows for two of the years.
+
+```{r}
+population_rows <- data_filter(raw, indicator == "SP.POP.TOTL")
+head(data_select(population_rows, c("country", "indicator", "2000", "2017")))
 ```
 
 The indicator codes are `SP.POP.TOTL` (total population), `SP.POP.GROW` (annual population growth in percent), `SP.URB.TOTL` (urban population) and `SP.URB.GROW` (annual urban population growth in percent).
@@ -50,7 +56,9 @@ The `country` column holds three-letter codes. Some of them are not countries bu
 
 ## Drop aggregates
 
-The data have no column that marks aggregates, so we list their codes. The vector below contains the region, income group and lending group codes that occur in this dataset. The codes follow the [World Bank country and lending groups](https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups) classification.
+The data have no column that marks aggregates, so we list their codes. The vector below contains the region, income group and lending group codes that occur in this dataset. The codes follow the [World Bank country and lending groups](https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups) classification. That page describes the groups, but it has no list of codes.
+
+To build such a list for your own data, take the entries that the World Bank metadata marks as aggregates. In the World Bank API, the country list gives aggregates the region "Aggregates". The `{WDI}` and `{wbstats}` packages give access to this list. The list changes over time, so compare it with the codes in your data. The codes that need a comment are `TEA`, `TEC`, `TLA`, `TMN`, `TSA` and `TSS`, which are the IDA and IBRD countries of one region each, and `IBT`, the total of IDA and IBRD countries. IDA and IBRD are the two lending arms of the World Bank. `IBD` is IBRD only, `IDA` is IDA total, `IDB` is IDA blend and `IDX` is IDA only.
 
 ```{r}
 aggregates <- c(
@@ -71,14 +79,18 @@ aggregates <- c(
 all(aggregates %in% raw$country)
 
 countries <- data_filter(raw, !country %in% aggregates)
-nrow(countries) / 4
+length(unique(countries$country))
 ```
 
-`data_filter()` accepts logical expressions, as `dplyr::filter()` does. The last line divides by four because each country has four indicator rows. The result is the number of remaining countries and territories.
+`data_filter()` accepts logical expressions, as `dplyr::filter()` does. The last line counts the remaining countries and territories.
+
+The first check confirms that every listed code occurs in the data. It cannot detect an aggregate that is missing from the list. The comparison with the world total at the end of this vignette detects a large aggregate that is missing. A small aggregate changes the sum too little to show up there.
 
 ## Years to long format
 
-Each year is a column. For plotting and modeling, we need one row per country, indicator and year. `data_to_long()` stacks the year columns. We select them with a regular expression.
+In the raw data, the years are in columns and the indicators are in rows. For analysis, we want one row per country and year with one column per indicator. Both the years and the indicators have to move, so we reshape twice. The years go long first, and the indicators go wide afterwards.
+
+For the first step, `data_to_long()` stacks the year columns into one row per country, indicator and year. We select the year columns with a regular expression.
 
 ```{r}
 long <- data_to_long(
@@ -100,7 +112,7 @@ str(long)
 
 ## Indicators to wide format
 
-The `indicator` column mixes four different variables in one column. `data_to_wide()` gives each indicator its own column, so that one row describes one country in one year.
+The `indicator` column mixes four different variables in one column. `data_to_wide()` gives each indicator its own column, so that one row describes one country in one year. This is the second reshape.
 
 ```{r}
 wide <- data_to_wide(
@@ -140,7 +152,7 @@ head(clean)
 
 ## Summarise by group
 
-We want the mean growth rate per country, and we want to know which countries grew fastest. `data_group()` and `data_summary()` compute the mean by group.
+We want the mean growth rate per country, and we want to know which countries grew fastest. `data_group()` and `data_summary()` compute the mean by group, and `data_arrange()` sorts the result. The minus sign in `"-mean_growth"` sorts in descending order.
 
 ```{r}
 by_country <- data_group(clean, "country")
@@ -148,11 +160,12 @@ growth <- data_summary(
   by_country,
   mean_growth = mean(growth_pct, na.rm = TRUE)
 )
-growth <- as.data.frame(growth)
-head(growth[order(-growth$mean_growth), ])
+head(data_arrange(growth, "-mean_growth"))
 ```
 
-Without a grouped data frame, `by` does the same in one call. The next example computes the total population of all remaining countries per year.
+The `country` column holds three-letter country codes. The fastest growing entries are Qatar (`QAT`), the United Arab Emirates (`ARE`), the Turks and Caicos Islands (`TCA`), Equatorial Guinea (`GNQ`), Kuwait (`KWT`) and Bahrain (`BHR`).
+
+Without a grouped data frame, you can use the `by` argument instead. The next example sums the population of all remaining countries per year.
 
 ```{r}
 totals <- data_summary(
@@ -174,6 +187,8 @@ c(
   world_aggregate = world[["2017"]] / 1e6
 )
 ```
+
+The two values differ by 0.3 percent, which shows that the filter worked. If aggregates had stayed in the data, the sum would be about 81,600 million, roughly ten times the world total, because each person would be counted in several regions and income groups. A sum far above the world aggregate therefore points to a large aggregate that is missing from the list.
 
 ## Summary
 
