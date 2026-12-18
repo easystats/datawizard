@@ -91,6 +91,8 @@
 #'   is specified. In this case, a factor is returned, where the factor levels
 #'   (i.e. recoded groups are labelled accordingly.
 #'
+#' @seealso See [makepredictcall.dw_categorize()] for use in model formulas.
+#'
 #' @examples
 #' set.seed(123)
 #' x <- sample(1:10, size = 50, replace = TRUE)
@@ -170,6 +172,13 @@ categorize.numeric <- function(
   verbose = TRUE,
   ...
 ) {
+  dot_args <- list(...)
+
+  # fixed breaks from the training data, used by `makepredictcall()`
+  if (!is.null(dot_args$.predict_info)) {
+    return(.categorize_predict(x, dot_args$.predict_info))
+  }
+
   # sanity check
   split <- .sanitize_split_arg(split, n_groups, range)
 
@@ -219,6 +228,30 @@ categorize.numeric <- function(
     category_splits <- unique(c(min(x), category_splits, max(x)))
   }
 
+  # explicit breaks and the groups that are present, to apply the same
+  # categorization to new data (see `makepredictcall()`)
+  fixed_breaks <- category_splits
+  if (identical(split, "length")) {
+    # same breaks as `cut()` computes for a single number of breaks
+    rx <- range(x)
+    dx <- diff(rx)
+    if (dx == 0) {
+      dx <- abs(rx[1L])
+      fixed_breaks <- seq.int(
+        rx[1L] - dx / 1000,
+        rx[2L] + dx / 1000,
+        length.out = n_groups + 1
+      )
+    } else {
+      fixed_breaks <- seq.int(rx[1L], rx[2L], length.out = n_groups + 1)
+      fixed_breaks[c(1L, n_groups + 1)] <- c(
+        rx[1L] - dx / 1000,
+        rx[2L] + dx / 1000
+      )
+    }
+  }
+  fixed_breaks <- sort(fixed_breaks)
+
   # recode into groups
   out <- droplevels(cut(
     x,
@@ -237,7 +270,68 @@ categorize.numeric <- function(
   original_x[!is.na(original_x)] <- out
 
   # turn into factor?
-  .original_x_to_factor(original_x, x, cut_result, labels, out, verbose, ...)
+  out <- .original_x_to_factor(
+    original_x,
+    x,
+    cut_result,
+    labels,
+    out,
+    verbose,
+    ...
+  )
+
+  # store information for `makepredictcall()`. To keep the output of existing
+  # calls unchanged, this only happens when the call is evaluated by
+  # `model.frame()`, i.e. inside a model formula
+  if (is.null(labels) && .called_from_model_frame()) {
+    right <- identical(breaks, "inclusive")
+    groups <- cut(
+      x,
+      breaks = fixed_breaks,
+      include.lowest = TRUE,
+      right = right,
+      labels = FALSE
+    )
+    attr(out, "predict_info") <- list(
+      breaks = fixed_breaks,
+      right = right,
+      kept = sort(unique(groups)),
+      lowest = lowest
+    )
+    class(out) <- c("dw_categorize", "dw_transformer", class(out))
+  }
+  out
+}
+
+
+# is the function evaluated by `stats::model.frame()`?
+.called_from_model_frame <- function() {
+  any(vapply(
+    sys.calls(),
+    function(cl) identical(as.character(cl[[1L]])[1L], "model.frame.default"),
+    logical(1)
+  ))
+}
+
+
+# apply the categorization of the training data to new data
+.categorize_predict <- function(x, info) {
+  breaks <- info$breaks
+  breaks[1L] <- -Inf
+  breaks[length(breaks)] <- Inf
+  groups <- cut(
+    x,
+    breaks = breaks,
+    include.lowest = TRUE,
+    right = info$right,
+    labels = FALSE
+  )
+  # groups that were not present in the training data become `NA`
+  out <- match(groups, info$kept)
+  if (!is.null(info$lowest)) {
+    out <- out + info$lowest - 1
+  }
+  out
 }
 
 

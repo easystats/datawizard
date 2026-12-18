@@ -6,6 +6,13 @@ NEW FUNCTIONS
   regression, the coefficients are deviations from the sample mean instead of
   the unweighted mean of the group means (#363).
 
+NEW FEATURES
+
+* `categorize()` can be used in model formulas with `predict()`, through the new
+  `makepredictcall()` method `makepredictcall.dw_categorize()`. `predict()`
+  applies the breaks of the training data to new data. Before, the breaks, such
+  as the median, were computed again from the new data (#708).
+
 BUG FIXES
 
 * `to_numeric()` on a character vector with negative numbers or missing values
