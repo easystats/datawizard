@@ -80,6 +80,11 @@ CHANGES
 * `to_numeric()` on character vectors is faster when the vector has many
   repeated values, because it parses each distinct value once.
 
+CHANGES
+
+* New functions `var_pop()`, `sd_pop()`, `gmd()` (Gini's mean difference), and
+  `weighted_se()`, ported from *sjstats* (#232).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
