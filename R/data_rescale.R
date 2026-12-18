@@ -165,10 +165,8 @@ rescale.numeric <- function(
   attr(out, "new_max") <- new_max
   attr(out, "range_difference") <- max_value - min_value
   attr(out, "to_range") <- c(new_min, new_max)
-  # don't add attribute when we call data frame methods
-  if (!isFALSE(dot_args$add_transform_class)) {
-    class(out) <- c("dw_transformer", class(out))
-  }
+  # no class when called from data frame methods
+  out <- .add_transform_class(out, dot_args)
 
   out
 }
