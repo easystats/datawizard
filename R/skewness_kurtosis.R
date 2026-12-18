@@ -160,6 +160,12 @@ skewness.numeric <- function(
     }
   }
 
+  # skewness is undefined for constant input
+  if (.is_constant_vector(x)) {
+    .skewness <- NA_real_
+    .skewness_se <- NA_real_
+  }
+
   .skewness <- data.frame(
     Skewness = .skewness,
     SE = .skewness_se
@@ -318,6 +324,12 @@ kurtosis.numeric <- function(
     .kurtosis_se <- stats::sd(results$t, na.rm = TRUE)
   }
 
+  # kurtosis is undefined for constant input
+  if (.is_constant_vector(x)) {
+    .kurtosis <- NA_real_
+    .kurtosis_se <- NA_real_
+  }
+
   .kurtosis <- data.frame(
     Kurtosis = .kurtosis,
     SE = .kurtosis_se
@@ -427,7 +439,13 @@ as.double.datawizard_skewness <- as.numeric.datawizard_skewness
 #' @export
 print.datawizard_kurtosis <- function(x, digits = 3, test = FALSE, ...) {
   out <- summary(x, test = test)
-  cat(insight::export_table(out, digits = digits))
+  # `export_table()` treats a table with only missing values as empty, which
+  # happens when the values have no variation
+  if (all(vapply(out, function(i) all(is.na(i)), logical(1L)))) {
+    cat(colnames(out)[1], "is undefined, because the values have no variation.\n")
+  } else {
+    cat(insight::export_table(out, digits = digits))
+  }
   invisible(x)
 }
 
@@ -483,6 +501,10 @@ summary.parameters_skewness <- summary.datawizard_skewness
 summary.parameters_kurtosis <- summary.datawizard_kurtosis
 
 # helper ------------------------------------------
+
+.is_constant_vector <- function(x) {
+  length(x) > 1L && !anyNA(x) && all(x == x[1L])
+}
 
 .check_skewness_type <- function(type) {
   # convenience
