@@ -272,3 +272,12 @@ test_that("convert character with negative numbers and NA to numeric", {
   expect_identical(to_numeric(c(NA_character_, NA_character_)), c(NA_real_, NA_real_))
   expect_identical(to_numeric(c("NaN", "1")), c(NaN, 1))
 })
+
+test_that("maybe_to_numeric converts only if possible", {
+  expect_identical(maybe_to_numeric(c("1", "2")), c(1, 2))
+  expect_identical(maybe_to_numeric(factor(c("3", "4"))), c(3, 4))
+  expect_identical(maybe_to_numeric(c("1", "A")), c("1", "A"))
+  f <- factor(c("a", "b"))
+  expect_identical(maybe_to_numeric(f), f)
+  expect_identical(coerce_to_numeric(c("1", "A")), maybe_to_numeric(c("1", "A")))
+})

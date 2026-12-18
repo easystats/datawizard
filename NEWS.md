@@ -6,6 +6,10 @@ NEW FUNCTIONS
   regression, the coefficients are deviations from the sample mean instead of
   the unweighted mean of the group means (#363).
 
+* New function `maybe_to_numeric()` converts a vector to numeric if possible and
+  returns it unchanged otherwise. `coerce_to_numeric()` is now an alias of it
+  (#206).
+
 BUG FIXES
 
 * `to_numeric()` on a character vector with negative numbers or missing values
