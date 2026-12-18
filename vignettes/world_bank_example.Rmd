@@ -47,6 +47,7 @@ The indicators have different scales, with population counts in the millions and
 
 ```{r}
 population_rows <- data_filter(raw, indicator == "SP.POP.TOTL")
+rownames(population_rows) <- NULL
 head(data_select(population_rows, c("country", "indicator", "2000", "2017")))
 ```
 
@@ -188,7 +189,7 @@ c(
 )
 ```
 
-The two values differ by 0.3 percent, which shows that the filter worked. If aggregates had stayed in the data, the sum would be about 81,600 million, roughly ten times the world total, because each person would be counted in several regions and income groups. A sum far above the world aggregate therefore points to a large aggregate that is missing from the list.
+The two values differ by 0.3 percent, which shows that the filter worked. If aggregates had stayed in the data, the sum would be about 81,600 million, about 11 times the world total, because each person would be counted in several regions and income groups. A sum far above the world aggregate therefore points to a large aggregate that is missing from the list.
 
 ## Summary
 
@@ -201,4 +202,4 @@ The workflow used these functions:
 | Indicators to wide        | `data_to_wide()`                  |
 | Select, rename, relocate  | `data_select()`, `data_rename()`, `data_relocate()` |
 | Derive variables          | `data_modify()`                   |
-| Summarise by group        | `data_group()`, `data_summary()`  |
+| Summarise and sort by group | `data_group()`, `data_summary()`, `data_arrange()` |
