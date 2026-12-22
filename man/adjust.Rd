@@ -187,6 +187,7 @@ abline(lm(V2 ~ V1, data = adjusted_icpt), col = "red")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\href{https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect}{limma::removeBatchEffect()}
-also uses a design matrix to retain effects during adjustment.
+\code{limma::removeBatchEffect()} also uses a
+\href{https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect}{design matrix to retain effects}
+during adjustment.
 }

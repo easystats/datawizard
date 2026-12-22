@@ -48,8 +48,9 @@
 #'
 #' @return A data frame comparable to `data`, with adjusted variables.
 #'
-#' @seealso [limma::removeBatchEffect()](https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect)
-#'   also uses a design matrix to retain effects during adjustment.
+#' @seealso `limma::removeBatchEffect()` also uses a
+#'   [design matrix to retain effects](https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect)
+#'   during adjustment.
 #'
 #' @examplesIf all(insight::check_if_installed(c("bayestestR", "rstanarm", "gamm4"), quietly = TRUE))
 #' adjusted_all <- adjust(attitude)
@@ -284,10 +285,10 @@ data_adjust <- adjust
   } else if (length(design) > 0L) {
     fit <- function(..., contrasts = NULL) {
       # Evaluate model-frame arguments in the same dots frame passed to lm().
-      formula <- stats::as.formula(model_formula, env = environment())
-      defaults <- .adjust_sum_contrasts(formula, data)
+      design_formula <- stats::as.formula(model_formula, env = environment())
+      defaults <- .adjust_sum_contrasts(design_formula, data)
       contrasts <- utils::modifyList(defaults, contrasts %||% list())
-      stats::lm(formula, data = data, ..., contrasts = contrasts)
+      stats::lm(design_formula, data = data, ..., contrasts = contrasts)
     }
     model <- fit(...)
   } else {
