@@ -254,6 +254,49 @@ test_that("adjust with design uses sum coding and drops unused factor levels", {
   expect_equal(factor_only$mpg, d$mpg - group_mean, tolerance = 1e-6)
 })
 
+test_that("adjust uses sum coding for logical design variables", {
+  d <- mtcars[c("mpg", "wt")]
+  d$vs <- mtcars$vs == 1
+  original <- adjust(d, effect = "wt", design = "vs", select = "mpg")$mpg
+  d$vs <- !d$vs
+  recoded <- adjust(d, effect = "wt", design = "vs", select = "mpg")$mpg
+  expect_equal(recoded, original, tolerance = 1e-6)
+})
+
+test_that("adjust overrides only the specified contrasts", {
+  d <- mtcars[c("mpg", "gear", "cyl")]
+  d$gear <- factor(d$gear)
+  d$cyl <- factor(d$cyl)
+  overrides <- list(gear = "contr.helmert")
+  model <- stats::lm(mpg ~ gear + cyl, d, contrasts = c(overrides, list(cyl = "contr.sum")))
+  keep <- attr(stats::model.matrix(model), "assign") == 2L
+  expected <- stats::residuals(model) + stats::model.matrix(model)[, keep] %*% stats::coef(model)[keep]
+
+  original <- adjust(d, effect = "gear", design = "cyl", select = "mpg", contrasts = overrides)$mpg
+  expect_equal(original, as.vector(expected), tolerance = 1e-6)
+  d$cyl <- stats::relevel(d$cyl, "8")
+  releveled <- adjust(d, effect = "gear", design = "cyl", select = "mpg", contrasts = overrides)$mpg
+  expect_equal(releveled, original, tolerance = 1e-6)
+})
+
+test_that("adjust forwards weights and subset after a contrast override", {
+  d <- mtcars[c("mpg", "gear", "cyl")]
+  d$gear <- factor(d$gear)
+  d$cyl <- factor(d$cyl)
+  overrides <- list(gear = "contr.helmert", cyl = "contr.sum")
+  w <- seq_len(nrow(d)) / nrow(d)
+  retain <- seq_len(nrow(d)) %% 3L != 0L
+
+  model <- stats::lm(mpg ~ gear + cyl, d, contrasts = overrides, weights = w, subset = retain)
+  matrix <- stats::model.matrix(model)
+  keep <- attr(matrix, "assign") == 2L
+  expected <- rep(NA_real_, nrow(d))
+  expected[retain] <- stats::residuals(model) + matrix[, keep] %*% stats::coef(model)[keep]
+
+  out <- adjust(d, effect = "gear", design = "cyl", select = "mpg", contrasts = overrides, weights = w, subset = retain)
+  expect_equal(out$mpg, expected, tolerance = 1e-6)
+})
+
 test_that("adjust restores centered design terms on fitted rows", {
   d <- mtcars[c("mpg", "wt", "hp")]
   d$mpg[3] <- NA_real_

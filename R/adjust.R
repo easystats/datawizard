@@ -7,8 +7,9 @@
 #' continuous variables as smooth terms in general additive models (non-linear
 #' partialization) and/or fitting these models under a Bayesian framework. The
 #' values returned by this function are the residuals of the regression models.
-#' Note that a regular correlation between two "adjusted" variables is
-#' equivalent to the partial correlation between them.
+#' In an unweighted linear model without `design`, the correlation between
+#' two adjusted variables equals their partial correlation when both fits use
+#' the same predictors and observations.
 #'
 #' @param data A data frame.
 #' @param effect Character vector of column names to be adjusted for (regressed
@@ -18,8 +19,10 @@
 #'   The model is fitted with `effect` and `design`, then the contribution of
 #'   the `design` terms is added back to the residuals. Numeric predictors are
 #'   centered on the rows used by the fit, and categorical predictors use sum
-#'   contrasts by default in linear models. This gives the same result as setting
-#'   the coefficients of the `design` terms to zero in that parameterization.
+#'   contrasts by default in linear models. You can override the contrast for
+#'   a predictor by naming it in the `contrasts` list. This gives the same result
+#'   as setting the coefficients of the `design` terms to zero in that
+#'   parameterization.
 #'   `design` is not supported with
 #'   `additive = TRUE` or `bayesian = TRUE`, and with `multilevel = TRUE`
 #'   it must contain numeric columns only.
@@ -44,6 +47,9 @@
 #' @inheritParams standardize
 #'
 #' @return A data frame comparable to `data`, with adjusted variables.
+#'
+#' @seealso [limma::removeBatchEffect()](https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect)
+#'   also uses a design matrix to retain effects during adjustment.
 #'
 #' @examplesIf all(insight::check_if_installed(c("bayestestR", "rstanarm", "gamm4"), quietly = TRUE))
 #' adjusted_all <- adjust(attitude)
@@ -224,10 +230,6 @@ data_adjust <- adjust
 ) {
   # `refresh` is an argument here, so it is not passed twice to rstanarm
 
-  if (!multilevel && length(design) > 0L) {
-    model_formula <- stats::as.formula(model_formula)
-  }
-
   # Additive -----------------------
   if (additive) {
     # Bayesian
@@ -279,13 +281,15 @@ data_adjust <- adjust
       data = data,
       ...
     )
-  } else if (length(design) > 0L && !"contrasts" %in% ...names()) {
-    model <- stats::lm(
-      model_formula,
-      data = data,
-      ...,
-      contrasts = .adjust_sum_contrasts(model_formula, data)
-    )
+  } else if (length(design) > 0L) {
+    fit <- function(..., contrasts = NULL) {
+      # Evaluate model-frame arguments in the same dots frame passed to lm().
+      formula <- stats::as.formula(model_formula, env = environment())
+      defaults <- .adjust_sum_contrasts(formula, data)
+      contrasts <- utils::modifyList(defaults, contrasts %||% list())
+      stats::lm(formula, data = data, ..., contrasts = contrasts)
+    }
+    model <- fit(...)
   } else {
     model <- stats::lm(model_formula, data = data, ...)
   }
@@ -334,8 +338,10 @@ data_adjust <- adjust
 
 
 .adjust_sum_contrasts <- function(model_formula, data) {
-  predictors <- all.vars(stats::as.formula(model_formula))[-1L]
-  categorical <- vapply(data[predictors], function(x) is.factor(x) || is.character(x), logical(1L))
+  predictors <- all.vars(model_formula)[-1L]
+  categorical <- vapply(data[predictors], function(x) {
+    is.factor(x) || is.character(x) || is.logical(x)
+  }, logical(1L))
   factors <- predictors[categorical]
   stats::setNames(rep(list("contr.sum"), length(factors)), factors)
 }

@@ -91,8 +91,10 @@ in the model, but whose effect is not removed from the adjusted variables.
 The model is fitted with \code{effect} and \code{design}, then the contribution of
 the \code{design} terms is added back to the residuals. Numeric predictors are
 centered on the rows used by the fit, and categorical predictors use sum
-contrasts by default in linear models. This gives the same result as setting
-the coefficients of the \code{design} terms to zero in that parameterization.
+contrasts by default in linear models. You can override the contrast for
+a predictor by naming it in the \code{contrasts} list. This gives the same result
+as setting the coefficients of the \code{design} terms to zero in that
+parameterization.
 \code{design} is not supported with
 \code{additive = TRUE} or \code{bayesian = TRUE}, and with \code{multilevel = TRUE}
 it must contain numeric columns only.}
@@ -145,8 +147,9 @@ factors as random effects in mixed models (multilevel partialization),
 continuous variables as smooth terms in general additive models (non-linear
 partialization) and/or fitting these models under a Bayesian framework. The
 values returned by this function are the residuals of the regression models.
-Note that a regular correlation between two "adjusted" variables is
-equivalent to the partial correlation between them.
+In an unweighted linear model without \code{design}, the correlation between
+two adjusted variables equals their partial correlation when both fits use
+the same predictors and observations.
 }
 \examples{
 \dontshow{if (all(insight::check_if_installed(c("bayestestR", "rstanarm", "gamm4"), quietly = TRUE))) withAutoprint(\{ # examplesIf}
@@ -182,4 +185,8 @@ abline(lm(V2 ~ V1, data = adjusted), col = "green")
 points(adjusted_icpt$V1, adjusted_icpt$V2, pch = 19, col = "red")
 abline(lm(V2 ~ V1, data = adjusted_icpt), col = "red")
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+\href{https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect}{limma::removeBatchEffect()}
+also uses a design matrix to retain effects during adjustment.
 }
