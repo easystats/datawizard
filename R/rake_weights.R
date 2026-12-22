@@ -68,6 +68,13 @@ rake_weights <- function(
   if (!is.list(targets) || is.null(names(targets)) || !all(nzchar(names(targets)))) {
     insight::format_error("`targets` must be a named list, with one element per variable.")
   }
+  duplicate_variables <- unique(names(targets)[duplicated(names(targets))])
+  if (length(duplicate_variables) > 0L) {
+    insight::format_error(
+      "Each variable must appear only once in `targets`.",
+      paste0("Repeated variables: ", toString(duplicate_variables), ".")
+    )
+  }
   missing_vars <- setdiff(names(targets), names(data))
   if (length(missing_vars) > 0L) {
     insight::format_error(paste0(

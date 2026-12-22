@@ -87,6 +87,11 @@ test_that("rake_weights validates targets and starting weights", {
   expect_equal(sum(w, na.rm = TRUE), nrow(d) - 1, tolerance = 1e-10)
 })
 
+test_that("rake_weights rejects repeated target variables", {
+  duplicate_targets <- c(targets, list(gender = c(f = 0.7, m = 0.3)))
+  expect_error(rake_weights(d, duplicate_targets), regex = "Repeated variables: gender", fixed = TRUE)
+})
+
 test_that("rake_weights errors and warns", {
   expect_error(rake_weights(d, list(nope = c(a = 1))), regex = "Can't find")
   expect_error(rake_weights(d, list(1)), regex = "named list")
