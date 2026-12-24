@@ -85,13 +85,15 @@
 #' first interval by defaults starts at `1`. The lowest (or starting) value
 #' of that interval can be defined using the `lowest` argument.
 #'
+#' # Use in model formulas
+#'
+#' See [makepredictcall.dw_categorize()].
+#'
 #' @inheritSection center Selection of variables - the `select` argument
 #'
 #' @return `x`, recoded into groups. By default `x` is numeric, unless `labels`
 #'   is specified. In this case, a factor is returned, where the factor levels
 #'   (i.e. recoded groups are labelled accordingly.
-#'
-#' @seealso See [makepredictcall.dw_categorize()] for use in model formulas.
 #'
 #' @examples
 #' set.seed(123)
@@ -305,10 +307,12 @@ categorize.numeric <- function(
 
 
 # is the function evaluated by `stats::model.frame()`?
+# compares the functions on the stack, not their names: the head of a call can
+# be a function object (`do.call()`) or `stats::model.frame.default`
 .called_from_model_frame <- function() {
   any(vapply(
-    sys.calls(),
-    function(cl) identical(as.character(cl[[1L]])[1L], "model.frame.default"),
+    seq_len(sys.nframe()),
+    function(i) identical(sys.function(i), stats::model.frame.default),
     logical(1)
   ))
 }

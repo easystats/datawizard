@@ -29,6 +29,11 @@ group. A group that has no observation in the original data (possible with
 and new observations in that group become \code{NA}. Only numeric results are
 supported, i.e. \code{labels} must be \code{NULL}. With \code{labels}, \code{categorize()} returns
 a factor and \code{predict()} applies the breaks of the new data.
+
+The stored breaks are only used if \code{categorize()} is the outermost call of a
+term in the formula. If it is wrapped in another call, such as
+\code{I(categorize(x))} or \code{log(categorize(x))}, \code{predict()} computes new breaks
+from the new data.
 }
 \examples{
 train <- mtcars[1:30, ]

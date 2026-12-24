@@ -78,3 +78,57 @@ test_that("categorize output unchanged for data frames", {
   expect_false(inherits(categorize(mtcars$mpg), "dw_categorize"))
   expect_false(inherits(categorize(factor(c("a", "b", "c"))), "dw_categorize"))
 })
+
+
+test_that("categorize() works with a function object on the call stack", {
+  expected <- categorize(1:10)
+  expect_identical(do.call(function(z) categorize(z), list(1:10)), expected)
+  expect_identical(do.call(categorize, list(1:10)), expected)
+})
+
+test_that("makepredictcall() info is stored for any way of calling model.frame", {
+  d <- data.frame(y = mtcars$mpg, x = mtcars$hp)
+  new <- data.frame(x = c(60, 200))
+  expected <- predict(lm(y ~ categorize(x), data = d), newdata = new)
+  m <- do.call(lm, list(y ~ categorize(x), data = d))
+  expect_identical(predict(m, newdata = new), expected)
+  m <- do.call(glm, list(y ~ categorize(x), data = d))
+  expect_equal(predict(m, newdata = new), expected, tolerance = 1e-8)
+  mf <- do.call(stats::model.frame, list(y ~ categorize(x), data = d))
+  expect_s3_class(mf[[2]], "dw_categorize")
+  mf <- stats::model.frame.default(y ~ categorize(x), data = d)
+  expect_s3_class(mf[[2]], "dw_categorize")
+})
+
+
+test_that("makepredictcall() leaves categorized columns of `data` alone", {
+  m <- lm(mpg ~ hp, data = categorize(mtcars, "hp"))
+  expect_identical(deparse(attr(terms(m), "predvars")), "list(mpg, hp)")
+  m <- lm(mpg ~ hp, data = transform(mtcars, hp = categorize(hp)))
+  expect_identical(deparse(attr(terms(m), "predvars")), "list(mpg, hp)")
+  m <- lm(mpg ~ (function(x) x)(hp), data = categorize(mtcars, "hp"))
+  expect_length(predict(m, newdata = data.frame(hp = 1:2)), 2)
+})
+
+test_that("predict() works if categorize() is wrapped in another call", {
+  new <- data.frame(hp = c(60, 100, 200))
+  # the wrapped call gets the breaks of the new data
+  group <- categorize(new$hp)
+  wrapped <- list(
+    list(mpg ~ I(categorize(hp)), group),
+    list(mpg ~ I(categorize(hp)^2), group^2),
+    list(mpg ~ log(categorize(hp)), log(group))
+  )
+  for (w in wrapped) {
+    m <- lm(w[[1]], data = mtcars)
+    expect_equal(unname(predict(m, newdata = new)), coef(m)[[1]] + coef(m)[[2]] * w[[2]])
+  }
+})
+
+test_that("makepredictcall() keeps the breaks for a namespaced call", {
+  new <- data.frame(hp = c(125, 130, 135))
+  expected <- predict(lm(mpg ~ categorize(hp), data = mtcars), newdata = new)
+  for (f in list(mpg ~ datawizard::categorize(hp), mpg ~ datawizard:::categorize(hp))) {
+    expect_equal(predict(lm(f, data = mtcars), newdata = new), expected)
+  }
+})

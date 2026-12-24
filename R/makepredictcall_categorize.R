@@ -14,6 +14,11 @@
 #' supported, i.e. `labels` must be `NULL`. With `labels`, `categorize()` returns
 #' a factor and `predict()` applies the breaks of the new data.
 #'
+#' The stored breaks are only used if `categorize()` is the outermost call of a
+#' term in the formula. If it is wrapped in another call, such as
+#' `I(categorize(x))` or `log(categorize(x))`, `predict()` computes new breaks
+#' from the new data.
+#'
 #' @inheritParams stats::makepredictcall
 #'
 #' @inherit stats::makepredictcall return
@@ -34,7 +39,16 @@
 #' @export
 makepredictcall.dw_categorize <- function(var, call) {
   info <- attr(var, "predict_info", exact = TRUE)
-  if (is.null(info)) {
+  # `var` can also reach other calls, e.g. a column that was categorized in the
+  # `data` argument, or `I(categorize(x))`. These must stay unchanged
+  categorize_calls <- list(
+    quote(categorize),
+    quote(datawizard::categorize),
+    quote(datawizard:::categorize)
+  )
+  is_categorize <- is.call(call) &&
+    any(vapply(categorize_calls, identical, logical(1), call[[1L]]))
+  if (is.null(info) || !is_categorize) {
     return(call)
   }
   call$.predict_info <- info
