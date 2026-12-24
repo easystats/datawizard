@@ -674,6 +674,8 @@ Functions for transforming variables
   : (Signed) rank transformation
 - [`rescale_weights()`](https://easystats.github.io/datawizard/reference/rescale_weights.md)
   : Rescale design weights for multilevel analysis
+- [`rake_weights()`](https://easystats.github.io/datawizard/reference/rake_weights.md)
+  : Create raking weights
 - [`winsorize()`](https://easystats.github.io/datawizard/reference/winsorize.md)
   : Winsorize data
 
