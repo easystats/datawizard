@@ -74,6 +74,10 @@ BUG FIXES
 
 CHANGES
 
+* `degroup()` and `demean()` now support designs that mix nested and crossed
+  grouping, e.g. `by = ~ C + A/B` or `by = c("C", "A/B")`. Before, these forms
+  of `by` stopped with an error (#639).
+
 * `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
   20 pivoted columns, and additional columns outside the pivot.
 
