@@ -10,7 +10,8 @@ test_that("makepredictcall, categorize: median split", {
   ref <- lm(mpg ~ x, data = data.frame(mpg = train$mpg, x = as.integer(train$hp >= med) + 1))
   expect_equal(
     unname(predict(m, nd)),
-    unname(predict(ref, data.frame(x = ref_x)))
+    unname(predict(ref, data.frame(x = ref_x))),
+    tolerance = 1e-8
   )
 })
 
@@ -33,20 +34,22 @@ test_that("makepredictcall, categorize: quantile and numeric splits, inclusive b
   q <- quantile(train$hp, probs = c(1, 2, 3) / 3)
   expect_equal(
     unname(predict(m1, nd)),
-    reference(m1, c(min(train$hp), q), right = FALSE)
+    reference(m1, c(min(train$hp), q), right = FALSE),
+    tolerance = 1e-8
   )
 
   m2 <- lm(mpg ~ categorize(hp, split = c(100, 200), breaks = "inclusive"), data = train)
   expect_equal(
     unname(predict(m2, nd)),
-    reference(m2, c(min(train$hp), 100, 200, max(train$hp)), right = TRUE)
+    reference(m2, c(min(train$hp), 100, 200, max(train$hp)), right = TRUE),
+    tolerance = 1e-8
   )
 
   m3 <- lm(mpg ~ categorize(hp, split = "equal_length", n_groups = 3), data = train)
   rx <- range(train$hp)
   b <- seq(rx[1], rx[2], length.out = 4)
   b[c(1, 4)] <- c(rx[1] - diff(rx) / 1000, rx[2] + diff(rx) / 1000)
-  expect_equal(unname(predict(m3, nd)), reference(m3, b, right = FALSE))
+  expect_equal(unname(predict(m3, nd)), reference(m3, b, right = FALSE), tolerance = 1e-8)
 })
 
 test_that("makepredictcall, categorize: lowest, NA for dropped groups, no labels", {
@@ -56,13 +59,17 @@ test_that("makepredictcall, categorize: lowest, NA for dropped groups, no labels
   info <- attr(mf[[1]], "predict_info")
   # the groups [10, 15) and [15, 18) are empty in the training data and dropped
   expect_identical(info$kept, c(1L, 4L))
-  expect_equal(
+  expect_identical(
     .categorize_predict(c(5, 12, 16, 30), info),
     c(0, NA, NA, 1)
   )
   # `lowest = NULL` numbers the groups from 1
   mf <- model.frame(~ categorize(x, split = 10, lowest = NULL))
-  expect_equal(.categorize_predict(c(0, 50), attr(mf[[1]], "predict_info")), c(1, 2))
+  expect_equal(
+    .categorize_predict(c(0, 50), attr(mf[[1]], "predict_info")),
+    c(1, 2),
+    tolerance = 1e-8
+  )
 
   # outside of a model formula, the output is a plain numeric vector
   expect_identical(categorize(x, split = 10), c(1, 1, 1, 2, 2, 2))
@@ -121,7 +128,8 @@ test_that("predict() works if categorize() is wrapped in another call", {
   )
   for (w in wrapped) {
     m <- lm(w[[1]], data = mtcars)
-    expect_equal(unname(predict(m, newdata = new)), coef(m)[[1]] + coef(m)[[2]] * w[[2]])
+    expected <- coef(m)[[1]] + coef(m)[[2]] * w[[2]]
+    expect_equal(unname(predict(m, newdata = new)), expected, tolerance = 1e-8)
   }
 })
 
@@ -129,6 +137,6 @@ test_that("makepredictcall() keeps the breaks for a namespaced call", {
   new <- data.frame(hp = c(125, 130, 135))
   expected <- predict(lm(mpg ~ categorize(hp), data = mtcars), newdata = new)
   for (f in list(mpg ~ datawizard::categorize(hp), mpg ~ datawizard:::categorize(hp))) {
-    expect_equal(predict(lm(f, data = mtcars), newdata = new), expected)
+    expect_equal(predict(lm(f, data = mtcars), newdata = new), expected, tolerance = 1e-8)
   }
 })

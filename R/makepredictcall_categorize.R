@@ -41,13 +41,9 @@ makepredictcall.dw_categorize <- function(var, call) {
   info <- attr(var, "predict_info", exact = TRUE)
   # `var` can also reach other calls, e.g. a column that was categorized in the
   # `data` argument, or `I(categorize(x))`. These must stay unchanged
-  categorize_calls <- list(
-    quote(categorize),
-    quote(datawizard::categorize),
-    quote(datawizard:::categorize)
-  )
   is_categorize <- is.call(call) &&
-    any(vapply(categorize_calls, identical, logical(1), call[[1L]]))
+    deparse1(call[[1L]]) %in%
+      c("categorize", "datawizard::categorize", "datawizard:::categorize")
   if (is.null(info) || !is_categorize) {
     return(call)
   }
