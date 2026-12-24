@@ -54,6 +54,7 @@ reference:
       - normalize
       - unstandardize
       - makepredictcall.dw_transformer
+      - makepredictcall.dw_categorize
   - subtitle: "Others"
     contents:
     - contr.deviation

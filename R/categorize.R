@@ -85,6 +85,10 @@
 #' first interval by defaults starts at `1`. The lowest (or starting) value
 #' of that interval can be defined using the `lowest` argument.
 #'
+#' # Use in model formulas
+#'
+#' See [makepredictcall.dw_categorize()].
+#'
 #' @inheritSection center Selection of variables - the `select` argument
 #'
 #' @return `x`, recoded into groups. By default `x` is numeric, unless `labels`
@@ -170,6 +174,13 @@ categorize.numeric <- function(
   verbose = TRUE,
   ...
 ) {
+  dot_args <- list(...)
+
+  # fixed breaks from the training data, used by `makepredictcall()`
+  if (!is.null(dot_args$.predict_info)) {
+    return(.categorize_predict(x, dot_args$.predict_info))
+  }
+
   # sanity check
   split <- .sanitize_split_arg(split, n_groups, range)
 
@@ -219,6 +230,30 @@ categorize.numeric <- function(
     category_splits <- unique(c(min(x), category_splits, max(x)))
   }
 
+  # explicit breaks and the groups that are present, to apply the same
+  # categorization to new data (see `makepredictcall()`)
+  fixed_breaks <- category_splits
+  if (identical(split, "length")) {
+    # same breaks as `cut()` computes for a single number of breaks
+    rx <- range(x)
+    dx <- diff(rx)
+    if (dx == 0) {
+      dx <- abs(rx[1L])
+      fixed_breaks <- seq.int(
+        rx[1L] - dx / 1000,
+        rx[2L] + dx / 1000,
+        length.out = n_groups + 1
+      )
+    } else {
+      fixed_breaks <- seq.int(rx[1L], rx[2L], length.out = n_groups + 1)
+      fixed_breaks[c(1L, n_groups + 1)] <- c(
+        rx[1L] - dx / 1000,
+        rx[2L] + dx / 1000
+      )
+    }
+  }
+  fixed_breaks <- sort(fixed_breaks)
+
   # recode into groups
   out <- droplevels(cut(
     x,
@@ -237,7 +272,70 @@ categorize.numeric <- function(
   original_x[!is.na(original_x)] <- out
 
   # turn into factor?
-  .original_x_to_factor(original_x, x, cut_result, labels, out, verbose, ...)
+  out <- .original_x_to_factor(
+    original_x,
+    x,
+    cut_result,
+    labels,
+    out,
+    verbose,
+    ...
+  )
+
+  # store information for `makepredictcall()`. To keep the output of existing
+  # calls unchanged, this only happens when the call is evaluated by
+  # `model.frame()`, i.e. inside a model formula
+  if (is.null(labels) && .called_from_model_frame()) {
+    right <- identical(breaks, "inclusive")
+    groups <- cut(
+      x,
+      breaks = fixed_breaks,
+      include.lowest = TRUE,
+      right = right,
+      labels = FALSE
+    )
+    attr(out, "predict_info") <- list(
+      breaks = fixed_breaks,
+      right = right,
+      kept = sort(unique(groups)),
+      lowest = lowest
+    )
+    class(out) <- c("dw_categorize", "dw_transformer", class(out))
+  }
+  out
+}
+
+
+# is the function evaluated by `stats::model.frame()`?
+# compares the functions on the stack, not their names: the head of a call can
+# be a function object (`do.call()`) or `stats::model.frame.default`
+.called_from_model_frame <- function() {
+  any(vapply(
+    seq_len(sys.nframe()),
+    function(i) identical(sys.function(i), stats::model.frame.default),
+    logical(1)
+  ))
+}
+
+
+# apply the categorization of the training data to new data
+.categorize_predict <- function(x, info) {
+  breaks <- info$breaks
+  breaks[1L] <- -Inf
+  breaks[length(breaks)] <- Inf
+  groups <- cut(
+    x,
+    breaks = breaks,
+    include.lowest = TRUE,
+    right = info$right,
+    labels = FALSE
+  )
+  # groups that were not present in the training data become `NA`
+  out <- match(groups, info$kept)
+  if (!is.null(info$lowest)) {
+    out <- out + info$lowest - 1
+  }
+  out
 }
 
 

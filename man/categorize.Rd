@@ -188,6 +188,10 @@ first interval by defaults starts at \code{1}. The lowest (or starting) value
 of that interval can be defined using the \code{lowest} argument.
 }
 
+\section{Use in model formulas}{
+See \code{\link[=makepredictcall.dw_categorize]{makepredictcall.dw_categorize()}}.
+}
+
 \section{Selection of variables - the \code{select} argument}{
 
 For most functions that have a \code{select} argument (including this function),
