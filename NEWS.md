@@ -12,17 +12,17 @@ NEW FUNCTIONS
 BUG FIXES
 
 * `data_unique()` with `keep = "best"` or `keep = "last"` returned rows with the
-  row names of other rows. For example, the row "Mazda RX4" of
-  `data_unique(mtcars, "cyl")` had the values of "Datsun 710". The rows are now
-  always in the order in which their IDs first appear in the data.
+  row names of other rows. For example, all rows of `data_unique(mtcars, "cyl")`
+  had the values of one car and the name of another car. The rows are now always
+  in the order in which their IDs first appear in the data.
 
 * `data_unique()` now updates the group information of grouped data frames.
   Before, functions such as `data_modify()` returned wrong values and additional
   empty rows for the result.
 
 * `data_unique()` and `data_duplicated()` no longer treat different rows as
-  duplicates. Before, the values `"x_y"` and `"z"` in two columns equalled the
-  values `"x"` and `"y_z"`, and a missing value equalled the text `"NA"`.
+  duplicates. Before, the values `"x_y"` and `"z"` in two columns were equal to
+  the values `"x"` and `"y_z"`, and a missing value was equal to the text `"NA"`.
 
 * `data_unique()` is faster for data with many duplicated IDs. For 100,000 rows
   with 10,000 IDs, it takes 0.03 seconds. Before, it took 15 seconds.
