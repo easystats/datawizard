@@ -56,7 +56,8 @@
 #' transformation effectively takes place after standardization (e.g.,
 #' `exp(scale(X))`). Since some transformations are undefined for none positive
 #' values, such as `log()` and `sqrt()`, the relevel variables are shifted (post
-#' standardization) by `Z - min(Z) + 1` or `Z - min(Z)` (respectively).
+#' standardization) by `Z - min(Z) + 1` or `Z - min(Z)` (respectively). With
+#' `center = FALSE`, variables are not shifted.
 #'
 #'
 #' @family standardize
@@ -256,7 +257,9 @@ standardize.default <- function(
   # if we standardize log-terms, standardization will fail (because log of
   # negative value is NaN). Do some back-transformation here
 
-  log_terms <- .log_terms(x, data_std)
+  # Without centering, variables are only divided by a positive number, so
+  # they keep their sign and are not shifted
+  log_terms <- if (center) .log_terms(x, data_std)
   if (length(log_terms) > 0) {
     data_std[log_terms] <- lapply(
       data_std[log_terms],
@@ -265,7 +268,7 @@ standardize.default <- function(
   }
 
   # same for sqrt
-  sqrt_terms <- .sqrt_terms(x, data_std)
+  sqrt_terms <- if (center) .sqrt_terms(x, data_std)
   if (length(sqrt_terms) > 0) {
     data_std[sqrt_terms] <- lapply(
       data_std[sqrt_terms],

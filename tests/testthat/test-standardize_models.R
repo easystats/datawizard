@@ -558,3 +558,16 @@ test_that("standardize models, center = FALSE only scales", {
   )
   expect_error(standardize(m, center = NA), regex = "center")
 })
+
+test_that("standardize models, center = FALSE does not shift log() and sqrt() terms", {
+  # oracle: the model fitted on data divided by the SD
+  d <- mtcars[c("mpg", "wt", "hp", "qsec")]
+  d[] <- lapply(d, function(v) v / stats::sd(v))
+
+  out <- standardize(lm(mpg ~ log(wt) + hp, data = mtcars), center = FALSE)
+  expect_equal(coef(out), coef(lm(mpg ~ log(wt) + hp, data = d)), tolerance = 1e-6)
+
+  # log() of the response
+  out <- standardize(lm(log(mpg) ~ sqrt(qsec), data = mtcars), center = FALSE)
+  expect_equal(coef(out), coef(lm(log(mpg) ~ sqrt(qsec), data = d)), tolerance = 1e-6)
+})
