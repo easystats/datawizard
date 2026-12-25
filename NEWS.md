@@ -9,6 +9,12 @@ NEW FUNCTIONS
   regression, the coefficients are deviations from the sample mean instead of
   the unweighted mean of the group means (#363).
 
+CHANGES
+
+* `adjust()` and `data_adjust()` gain a `design` argument for including
+  predictors in the model and retaining their effect in the adjusted
+  variables (#648).
+
 BUG FIXES
 
 * `to_numeric()` on a character vector with negative numbers or missing values
