@@ -58,41 +58,32 @@ data_unique.data.frame <- function(
     verbose = verbose
   )
 
-  # temporary_id <- paste0(sample(letters), collapse = "")
-  data$temporary_id2 <- do.call(paste, c(data_select(data, select), sep = "_"))
-
-  og.names <- names(data)
-  dups <- data_duplicated(data, select)
+  ids <- .row_ids(data[select])
+  first_rows <- which(!duplicated(ids))
 
   # if no duplicates, return the original data
-  if (nrow(dups) == 0L) {
-    data <- data_remove(data, "temporary_id2")
+  if (length(first_rows) == nrow(data)) {
     return(data)
   }
 
   # count number of duplicates
-  dups.n <- sum(duplicated(dups$temporary_id2))
-  good.dups <- data_group(dups, "temporary_id2")
+  dups.n <- nrow(data) - length(first_rows)
 
-  # keep row that has the least duplicates
+  rows <- seq_len(nrow(data))
   if (keep == "best") {
-    good.dups <- data_filter(good.dups, "count_na == min(count_na)")
+    # start with the rows that have the fewest missing values
+    rows <- order(rowSums(is.na(data)))
+  } else if (keep == "last") {
+    rows <- rev(rows)
   }
 
-  good.dups <- good.dups[
-    !duplicated(good.dups$temporary_id2, fromLast = keep == "last"),
-  ]
+  # the first of these rows for each ID, in the order of the IDs in the data
+  out <- data[rows[match(ids[first_rows], ids[rows])], , drop = FALSE]
 
-  good.dups <- data_select(good.dups, og.names)
-  out <- data[!duplicated(data$temporary_id2), , drop = FALSE]
-
-  if (keep != "first") {
-    match.index <- out$temporary_id2 %in% good.dups$temporary_id2
-    out[match.index, ] <- good.dups
+  # automatic row names count the first rows of the IDs
+  if (!insight::object_has_rownames(data) && !inherits(data, "tbl_df")) {
+    rownames(out) <- first_rows
   }
-
-  # id is not useful anymore
-  out <- data_remove(out, "temporary_id2")
 
   if (verbose) {
     dup.msg <- sprintf(
@@ -141,6 +132,14 @@ data_unique.grouped_df <- function(
     )
   })
 
+  # the groups have fewer rows now
+  n_rows <- vapply(out, nrow, integer(1))
+  groups <- attr(data, "groups", exact = TRUE)
+  groups[[".rows"]][] <- unname(split(
+    seq_len(sum(n_rows)),
+    factor(rep(seq_along(n_rows), n_rows), levels = seq_along(n_rows))
+  ))
+
   out <- do.call(rbind, out)
 
   if (!insight::object_has_rownames(data)) {
@@ -148,7 +147,24 @@ data_unique.grouped_df <- function(
   }
 
   class(out) <- class(data)
-  attr(out, "groups") <- attr(data, "groups")
+  attr(out, "groups") <- groups
 
   out
+}
+
+
+# helper -----------------------------------------------------------------------
+
+# One ID per combination of values in the columns. The values are replaced by
+# integer codes, because pasting the values themselves is ambiguous, e.g.
+# `paste("a_b", "c", sep = "_")` equals `paste("a", "b_c", sep = "_")`.
+.row_ids <- function(data) {
+  if (!ncol(data)) {
+    insight::format_error("No columns selected.")
+  }
+  codes <- lapply(data, function(i) {
+    i <- as.character(i)
+    match(i, unique(i))
+  })
+  do.call(paste, c(unname(codes), sep = "_"))
 }

@@ -60,7 +60,7 @@ data_duplicated.data.frame <- function(
     verbose = verbose
   )
 
-  data$temporary_id <- do.call(paste, c(data_select(data, select), sep = "_"))
+  data$temporary_id <- .row_ids(data[select])
 
   data <- cbind(Row = seq_len(nrow(data)), data)
   dups.index <- data$temporary_id %in%

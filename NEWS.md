@@ -11,6 +11,22 @@ NEW FUNCTIONS
 
 BUG FIXES
 
+* `data_unique()` with `keep = "best"` or `keep = "last"` returned rows with the
+  row names of other rows. For example, all rows of `data_unique(mtcars, "cyl")`
+  had the values of one car and the name of another car. The rows are now always
+  in the order in which their IDs first appear in the data.
+
+* `data_unique()` now updates the group information of grouped data frames.
+  Before, functions such as `data_modify()` returned wrong values and additional
+  empty rows for the result.
+
+* `data_unique()` and `data_duplicated()` no longer treat different rows as
+  duplicates. Before, the values `"x_y"` and `"z"` in two columns were equal to
+  the values `"x"` and `"y_z"`, and a missing value was equal to the text `"NA"`.
+
+* `data_unique()` is faster for data with many duplicated IDs. For 100,000 rows
+  with 10,000 IDs, it takes 0.03 seconds. Before, it took 15 seconds.
+
 * `to_numeric()` on a character vector with negative numbers or missing values
   returned factor codes. For example, `to_numeric(c("-1", "2"))` returned
   `c(1, 2)` and `to_numeric(c("1", NA, "3"))` returned `c(1, NA, 2)`. Both now
