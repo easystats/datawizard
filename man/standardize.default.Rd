@@ -12,6 +12,7 @@
   weights = TRUE,
   verbose = TRUE,
   include_response = TRUE,
+  center = TRUE,
   ...
 )
 }
@@ -44,6 +45,13 @@ offsets are standardized by one-sd (similar to the response).
 \item (For \code{mediate} models, the \code{include_response} refers to the outcome in
 the y model; m model's response will always be standardized when possible).
 }}
+
+\item{center}{Logical. If \code{TRUE} (default), variables are centered and scaled.
+If \code{FALSE}, variables are only scaled (divided by their SD, or MAD if
+\code{robust = TRUE}, and by two SD if \code{two_sd = TRUE}), so that 0 keeps its
+meaning. This applies to the response as well, if it is standardized. The
+intercept and, in models with interactions, the lower-order terms depend
+on the centering. \code{center = FALSE} is not supported for \code{mediate} models.}
 
 \item{...}{Arguments passed to or from other methods.}
 }
@@ -85,7 +93,8 @@ When the model's formula contains transformations (e.g. \code{y ~ exp(X)}) the
 transformation effectively takes place after standardization (e.g.,
 \code{exp(scale(X))}). Since some transformations are undefined for none positive
 values, such as \code{log()} and \code{sqrt()}, the relevel variables are shifted (post
-standardization) by \code{Z - min(Z) + 1} or \code{Z - min(Z)} (respectively).
+standardization) by \code{Z - min(Z) + 1} or \code{Z - min(Z)} (respectively). With
+\code{center = FALSE}, variables are not shifted.
 }
 
 \examples{
