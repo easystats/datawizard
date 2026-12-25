@@ -1009,3 +1009,77 @@ withr::with_environment(
     expect_identical(out1, out2)
   })
 )
+
+
+test_that("data_modify with groups uses original values if types change", {
+  d <- data.frame(g = c("a", "a", "b", "b"), y = c(1, 10, 1, 10))
+  x <- data_group(d, "g")
+  out <- data_modify(x, y = ifelse(y > 2, "high", "low"))
+  expect_identical(out$y, c("low", "high", "low", "high"))
+
+  out <- data_modify(x, y = factor(y, labels = c("low", "high")))
+  expect_identical(out$y, factor(c(1, 10, 1, 10), labels = c("low", "high")))
+})
+
+
+test_that("data_modify with groups keeps classes of new variables", {
+  d <- data.frame(g = c("b", "a", "b"), y = 1:3, f = factor(c("u", "v", "w")))
+  x <- data_group(d, "g")
+
+  out <- data_modify(
+    x,
+    day = as.Date("2024-01-01") + y,
+    last = if (n() == 1) NA else max(day)
+  )
+  expect_identical(out$day, as.Date("2024-01-01") + 1:3)
+  expect_identical(out$last, as.Date(c("2024-01-04", NA, "2024-01-04")))
+
+  out <- data_modify(x, f2 = f, f = toupper(f))
+  expect_identical(out$f2, d$f)
+  expect_identical(out$f, c("U", "V", "W"))
+
+  # the order of levels is only known if all groups have the same levels
+  out <- data_modify(
+    x,
+    o1 = factor(f, levels = c("w", "v", "u"), ordered = TRUE),
+    o2 = factor(f, ordered = TRUE)
+  )
+  expect_identical(out$o1, factor(d$f, levels = c("w", "v", "u"), ordered = TRUE))
+  expect_false(is.ordered(out$o2))
+  expect_identical(as.character(out$o2), c("u", "v", "w"))
+})
+
+
+test_that("data_modify with groups removes variables", {
+  x <- data_group(data.frame(g = c(1, 1, 2), y = 1:3, f = factor(c("u", "v", "u"))), "g")
+  out <- data_modify(x, y = NULL)
+  expect_named(out, c("g", "f"))
+  expect_identical(out$f, x$f)
+})
+
+
+test_that("data_modify with groups finds variables outside the data", {
+  x <- data_group(data.frame(g = c(1, 1, 2)), "g")
+  k <- 5
+  expect_identical(data_modify(x, k = k + 1)$k, c(6, 6, 6))
+})
+
+
+test_that("data_modify with groups, combinations without rows", {
+  d <- data.frame(a = c("x", "x", "y"), b = c("u", "v", "v"), y = 1:3)
+  out <- data_modify(data_group(d, c("a", "b")), m = mean(y))
+  expect_identical(out$m, c(1, 2, 3))
+
+  # e.g., grouped data frames from dplyr with `.drop = FALSE`
+  x <- data_group(d, "a")
+  attr(x, "groups") <- data.frame(a = c("x", "y", "z"), .rows = I(list(1:2, 3L, integer(0))))
+  expect_identical(data_modify(x, m = mean(y))$m, c(1.5, 1.5, 3))
+})
+
+
+test_that("data_modify with groups keeps labels of modified variables", {
+  data(efc)
+  out <- data_modify(data_group(efc, "c172code"), c12hour = c12hour * 2)
+  expect_identical(attributes(out$c12hour)$label, attributes(efc$c12hour)$label)
+  expect_equal(out$c12hour, efc$c12hour * 2, ignore_attr = TRUE)
+})

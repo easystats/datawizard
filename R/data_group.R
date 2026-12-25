@@ -42,24 +42,33 @@ data_group <- function(
     regex = regex,
     verbose = verbose
   )
-  # create grid with combinations of all levels
-  my_grid <- as.data.frame(expand.grid(lapply(data[select], unique)))
-  # sort grid
-  my_grid <- my_grid[do.call(order, my_grid), , drop = FALSE]
+  my_grid <- as.data.frame(data)[select]
+  # one ID for each combination of values. Values are replaced by integer codes,
+  # because pasted values can be ambiguous
+  ids <- do.call(
+    paste,
+    unname(lapply(my_grid, function(i) match(i, unique(i))))
+  )
 
-  .rows <- lapply(seq_len(nrow(my_grid)), function(i) {
-    as.integer(data_match(
-      data,
-      to = my_grid[i, , drop = FALSE],
-      match = "and",
-      return_indices = TRUE,
-      remove_na = FALSE
-    ))
+  # create grid with all combinations of values that occur in the data
+  my_grid <- my_grid[!duplicated(ids), , drop = FALSE]
+  rownames(my_grid) <- NULL
+  # character values are sorted by their first appearance
+  my_grid[] <- lapply(my_grid, function(i) {
+    if (is.character(i)) {
+      i <- factor(i, levels = unique(i))
+    }
+    i
   })
-  my_grid[[".rows"]] <- .rows
+  # sort grid
+  sorted <- do.call(order, unname(as.list(my_grid)))
+  my_grid <- my_grid[sorted, , drop = FALSE]
 
-  # remove data_match attributes
-  attr(my_grid, "out.attrs") <- NULL
+  # row numbers for each combination
+  my_grid[[".rows"]] <- unname(split(
+    seq_along(ids),
+    factor(ids, levels = unique(ids)[sorted])
+  ))
   attr(my_grid, ".drop") <- TRUE
 
   attr(data, "groups") <- my_grid

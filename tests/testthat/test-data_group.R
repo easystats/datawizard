@@ -135,3 +135,19 @@ test_that("data_ungroup works", {
   expect_false(inherits(ungrouped, "grouped_df"))
   expect_true(attributes(x)$foo)
 })
+
+test_that("data_group only creates groups with rows", {
+  d <- data.frame(a = c("x", "y", "x"), b = c(2, 1, 1))
+  groups <- attributes(data_group(d, c("a", "b")))$groups
+  expect_identical(as.character(groups$a), c("x", "x", "y"))
+  expect_identical(groups$b, c(1, 2, 1))
+  expect_identical(groups$.rows, list(3L, 1L, 2L))
+
+  # values that are identical when they are pasted
+  d <- data.frame(a = c("x_y", "x"), b = c("z", "y_z"))
+  expect_identical(attributes(data_group(d, c("a", "b")))$groups$.rows, list(1L, 2L))
+
+  # missing values are a group
+  d <- data.frame(a = c(NA, "NA", NA), b = 1:3)
+  expect_identical(attributes(data_group(d, "a"))$groups$.rows, list(2L, c(1L, 3L)))
+})

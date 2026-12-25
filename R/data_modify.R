@@ -260,6 +260,8 @@ data_modify.grouped_df <- function(
 
   grps <- attr(data, "groups", exact = TRUE)
   grps <- grps[[".rows"]]
+  # combinations of grouping variables may have no rows
+  grps <- grps[lengths(grps) > 0]
   attr_data <- attributes(data)
 
   # remove conflicting class attributes
@@ -285,21 +287,26 @@ data_modify.grouped_df <- function(
     # data_modify(iris, sepwid = as_expr(a))
     #
     dots <- .process_named_expressions(dots, data)
-  }
 
-  # create new variables as dummys, do for-loop works
-  for (i in names(dots)) {
-    # don't overwrite / fill existing variables with NA,
-    # e.g. if we have "data_modify(iris, Sepal.Length = normalize(Sepal.Length))"
-    # normalize() won't work when we fill with NA
-    if (!i %in% colnames(data)) {
-      data[[i]] <- NA
+    # create new variables per group. `data` is not changed in this loop:
+    # results of the first groups can have another type, and the other groups
+    # must be computed from the original values
+    new_variables <- unique(names(dots))
+    results <- vector("list", length(grps))
+    for (i in seq_along(grps)) {
+      group_data <- data_modify.data.frame(data[grps[[i]], , drop = FALSE], ...)
+      results[[i]] <- as.list(group_data)[new_variables]
     }
-  }
 
-  # create new variables per group
-  for (rows in grps) {
-    data[rows, ] <- data_modify.data.frame(data[rows, ], ...)
+    # combine results of all groups
+    row_order <- order(unlist(grps))
+    for (i in new_variables) {
+      data[[i]] <- .combine_group_results(
+        lapply(results, function(x) x[[i]]),
+        row_order = row_order,
+        original = data[[i]]
+      )
+    }
   }
 
   # check if we have at/modify ----
@@ -313,6 +320,48 @@ data_modify.grouped_df <- function(
 
 
 # expression processing ----------------------------------------------------
+
+# Combines the values of one variable, which were computed for each group, in
+# the original order of rows. Factors, dates etc. keep their class. Attributes
+# that describe a single group, e.g. those from `center()`, are removed.
+.combine_group_results <- function(results, row_order, original = NULL) {
+  # variable was removed
+  if (all(lengths(results) == 0)) {
+    return(NULL)
+  }
+
+  is_factor <- vapply(results, is.factor, logical(1))
+  if (all(is_factor)) {
+    all_levels <- unique(lapply(results, levels))
+    out <- factor(
+      unlist(lapply(results, as.character), use.names = FALSE),
+      levels = unique(unlist(all_levels)),
+      # the order is unknown if the levels differ between groups
+      ordered = length(all_levels) == 1 &&
+        all(vapply(results, is.ordered, logical(1)))
+    )
+  } else {
+    results[is_factor] <- lapply(results[is_factor], as.character)
+    # an empty vector with class comes first, so `c()` uses the right method,
+    # even if the first groups only have missing values
+    with_class <- Filter(is.object, results)
+    if (length(with_class)) {
+      results <- c(list(with_class[[1]][0]), results)
+    }
+    out <- unname(do.call(c, results))
+  }
+  out <- out[row_order]
+
+  # modified variables keep attributes such as labels, if their type is the same
+  same_class <- identical(class(original), class(out)) &&
+    identical(levels(original), levels(out))
+  if (same_class || (is.numeric(original) && is.numeric(out))) {
+    original[] <- out
+    out <- original
+  }
+  out
+}
+
 
 .process_unnamed_expressions <- function(dots, data) {
   # dots are only unnamed, when the full expression is saved in a string,
