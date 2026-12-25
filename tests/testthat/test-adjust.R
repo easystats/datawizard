@@ -322,6 +322,34 @@ test_that("adjust with design, multilevel", {
   )
 })
 
+test_that("adjust with design returns partial residuals plus a constant", {
+  # partial residuals: residuals of the model plus the fitted design terms
+  model <- lm(mpg ~ cyl + hp + wt, data = mtcars)
+  partial <- residuals(model) + coef(model)["hp"] * mtcars$hp + coef(model)["wt"] * mtcars$wt
+  adj <- adjust(mtcars, effect = "cyl", design = c("hp", "wt"), select = "mpg")
+  expect_equal(adj$mpg - mean(adj$mpg), partial - mean(partial), ignore_attr = TRUE)
+
+  skip_if_not_installed("lme4")
+  d <- mtcars
+  d$cyl <- factor(d$cyl)
+  model <- lme4::lmer(mpg ~ hp + wt + (1 | cyl), data = d)
+  b <- lme4::fixef(model)
+  partial <- residuals(model) + b["hp"] * d$hp + b["wt"] * d$wt
+  adj <- adjust(
+    d,
+    effect = "cyl",
+    design = c("hp", "wt"),
+    select = "mpg",
+    multilevel = TRUE
+  )
+  expect_equal(
+    adj$mpg - mean(adj$mpg),
+    partial - mean(partial),
+    tolerance = 1e-5,
+    ignore_attr = TRUE
+  )
+})
+
 test_that("adjust with design, errors", {
   expect_error(adjust(mtcars, design = "hp", additive = TRUE), regex = "not supported")
   expect_error(adjust(mtcars, design = "hp", bayesian = TRUE), regex = "not supported")

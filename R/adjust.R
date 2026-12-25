@@ -34,7 +34,7 @@
 #'   effects.
 #' @param bayesian If `TRUE`, the models are fitted under the Bayesian framework
 #'   using `rstanarm`.
-#' @param keep_intercept If `FALSE` (default), the intercept of the model is
+#' @param keep_intercept If `TRUE`, the intercept of the model is
 #'   re-added. This avoids the centering around 0 that happens by default
 #'   when regressing out another variable (see the examples below for a
 #'   visual representation of this).
@@ -47,6 +47,36 @@
 #' @inheritParams standardize
 #'
 #' @return A data frame comparable to `data`, with adjusted variables.
+#'
+#' @section Published support for `design`:
+#' With `design`, the adjusted values are the residuals of the model plus the
+#' centered contribution of the `design` terms.
+#'
+#' - One numeric `design` column in a linear model: the adjusted values are the
+#'   partial residuals of this column plus a constant (Fox and Weisberg, 2018).
+#' - Categorical `effect` and `design` columns in a linear model: Nygaard et al.
+#'   (2016) describe and evaluate this adjustment for batch effects. It keeps the
+#'   differences between groups. Later tests on the adjusted values ignore the
+#'   uncertainty of the removed effects. If the groups are not balanced across
+#'   the levels of `effect`, these tests are overconfident.
+#' - `multilevel = TRUE`: the adjusted values are the partial residuals of the
+#'   `design` columns, given the predicted random effects, plus a constant.
+#'   Breheny and Burchett (2017) show them for a fixed effect of a mixed model.
+#'
+#' The first and the last source describe partial residuals as a tool for plots
+#' and model diagnostics. For estimates and tests, include all predictors in one
+#' model.
+#'
+#' @references
+#' - Breheny, P., and Burchett, W. (2017). Visualization of regression models
+#'   using visreg. The R Journal, 9(2), 56-71. \doi{10.32614/RJ-2017-046}
+#' - Fox, J., and Weisberg, S. (2018). Visualizing fit and lack of fit in complex
+#'   regression models with predictor effect plots and partial residuals. Journal
+#'   of Statistical Software, 87(9), 1-27. \doi{10.18637/jss.v087.i09}
+#' - Nygaard, V., Rødland, E. A., and Hovig, E. (2016). Methods that remove batch
+#'   effects while retaining group differences may lead to exaggerated confidence
+#'   in downstream analyses. Biostatistics, 17(1), 29-39.
+#'   \doi{10.1093/biostatistics/kxv027}
 #'
 #' @seealso `limma::removeBatchEffect()` also uses a
 #'   [design matrix to retain effects](https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect)
