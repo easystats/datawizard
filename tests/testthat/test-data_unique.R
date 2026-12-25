@@ -165,5 +165,42 @@ test_that("data_unique works with groups", {
   y <- attributes(x)
 
   expect_identical(attributes(df)$class, y$class)
-  expect_identical(attributes(df)$groups, y$groups)
+  # `.rows` has the rows of the result
+  expect_equal(attributes(expected)$groups, y$groups, ignore_attr = TRUE)
+})
+
+test_that("data_unique keeps the order of the IDs and the row names", {
+  d <- data.frame(id = c("b", "a", "c", "b", "a"), v = c(NA, 1, 2, 3, 4), n = 1:5)
+  expect_identical(data_unique(d, "id", verbose = FALSE)$n, c(4L, 2L, 3L))
+  expect_identical(data_unique(d, "id", keep = "first", verbose = FALSE)$n, 1:3)
+  expect_identical(data_unique(d, "id", keep = "last", verbose = FALSE)$n, c(4L, 5L, 3L))
+
+  out <- data_unique(mtcars, "cyl", keep = "last", verbose = FALSE)
+  expect_identical(out, mtcars[c("Ferrari Dino", "Volvo 142E", "Maserati Bora"), ])
+})
+
+test_that("data_unique and data_duplicated do not mix up different values", {
+  d <- data.frame(a = c("x_y", "x"), b = c("z", "y_z"))
+  expect_identical(data_unique(d, c("a", "b")), d)
+  expect_identical(nrow(data_duplicated(d, c("a", "b"))), 0L)
+
+  d <- data.frame(a = c(NA, "NA", NA), b = 1)
+  expect_identical(data_duplicated(d, "a")$Row, c(1L, 3L))
+
+  # column named like an argument of `paste()`
+  d <- data.frame(sep = c(1, 1), b = 1:2)
+  expect_identical(data_unique(d, "sep", verbose = FALSE)$b, 1L)
+})
+
+test_that("data_unique and data_duplicated need a column", {
+  expect_error(suppressWarnings(data_unique(df1, "nope")), "No columns selected")
+  expect_error(suppressWarnings(data_duplicated(df1, "nope")), "No columns selected")
+})
+
+test_that("data_unique updates the rows of the groups", {
+  d <- data.frame(g = rep(c("a", "b"), each = 4), id = c(1, 1, 2, 3, 1, 2, 2, 3), v = 1:8)
+  out <- data_unique(data_group(d, "g"), "id", verbose = FALSE)
+  out <- data_modify(out, m = mean(v))
+  expect_identical(nrow(out), 6L)
+  expect_identical(out$m, rep(c(mean(c(1, 3, 4)), mean(c(5, 6, 8))), each = 3))
 })
