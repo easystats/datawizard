@@ -72,6 +72,26 @@ BUG FIXES
 
 * `empty_rows()` now handles date-time (`POSIXct`) columns.
 
+* `data_modify()` returned wrong values for grouped data frames if the type of a
+  variable changed. The first group was written back to the data before the next
+  group was computed. For example, `y = ifelse(y > 2, "high", "low")` compared
+  text with a number from the second group on. All groups are now computed from
+  the original values.
+
+* For grouped data frames, `data_modify()` now keeps the class of new factors
+  and dates, which were returned as numbers. Setting a variable to `NULL`
+  removes it. Before, the values of the other variables were shifted to wrong
+  columns.
+
+* `data_group()` only creates groups for combinations of values that occur in
+  the data. Before, `data_modify()` stopped with an error if a combination did
+  not occur.
+
+* `data_group()` and `data_modify()` are faster for many groups. For a data frame
+  with 50,000 rows, 6 columns and 5,000 groups, the run time changed from 1.6 to
+  0.01 seconds for `data_group()`, and from 4.5 to 0.8 seconds for
+  `data_modify()`.
+
 CHANGES
 
 * `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
