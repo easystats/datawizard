@@ -139,9 +139,7 @@ rowid_as_column.grouped_df <- function(x, var = "rowid") {
   grps <- attr(x, "groups", exact = TRUE)
   grps <- grps[[".rows"]]
 
-  for (i in seq_along(grps)) {
-    x[grps[[i]], var] <- seq_along(grps[[i]])
-  }
+  x[[var]] <- sequence(lengths(grps))[order(unlist(grps))]
 
   # can't just put select = "var" because there could be another variable
   # called var

@@ -357,8 +357,8 @@ categorize.grouped_df <- function(
   }
 
   x <- as.data.frame(x)
-  for (rows in grps) {
-    x[rows, ] <- categorize(
+  results <- lapply(grps, function(rows) {
+    categorize(
       x[rows, , drop = FALSE],
       split = split,
       n_groups = n_groups,
@@ -373,7 +373,8 @@ categorize.grouped_df <- function(
       verbose = verbose,
       ...
     )
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   x <- .replace_attrs(x, attr_data)
   x

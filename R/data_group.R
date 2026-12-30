@@ -77,3 +77,47 @@ data_ungroup <- function(data, verbose = TRUE, ...) {
 
   data
 }
+
+
+# helper ----------------------
+
+# Put the results of all groups into the data frame. `results` has one data
+# frame for each element of `rows`, the row numbers of the groups. Each variable
+# is created at once. This is faster than changing the rows of each group, and
+# the new values can have another type than the old ones.
+.combine_groups <- function(x, results, rows, select) {
+  if (any(vapply(results, nrow, integer(1)) != lengths(rows))) {
+    insight::format_error(
+      "`remove_na` cannot remove rows from grouped data frames.",
+      "Please remove the rows with missing values before you group the data."
+    )
+  }
+  for (i in select) {
+    x[[i]] <- .combine_values(x[[i]], lapply(results, `[[`, i), rows)
+  }
+  x
+}
+
+# combine the values of all groups to one variable, in the original order
+.combine_values <- function(original, values, rows) {
+  if (any(vapply(values, is.factor, logical(1)))) {
+    # values in groups that have only missing values are not changed
+    only_na <- vapply(values, function(i) all(is.na(i)), logical(1))
+    values[only_na] <- lapply(values[only_na], as.factor)
+    # combines the levels of all groups
+    values <- unlist(values, use.names = FALSE)
+  } else {
+    values <- do.call(c, unname(values))
+  }
+  values <- values[order(unlist(rows))]
+
+  same_type <- identical(class(original), class(values)) &&
+    identical(levels(original), levels(values))
+  if (same_type || (is.numeric(original) && is.numeric(values))) {
+    # keep attributes, such as labels
+    original[] <- values
+    return(original)
+  }
+  attr(values, "label") <- attr(original, "label", exact = TRUE)
+  values
+}

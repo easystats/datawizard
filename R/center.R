@@ -320,8 +320,8 @@ center.grouped_df <- function(
     cluster = cluster
   )
 
-  for (rows in my_args$grps) {
-    my_args$x[rows, ] <- center(
+  results <- lapply(my_args$grps, function(rows) {
+    center(
       my_args$x[rows, , drop = FALSE],
       select = my_args$select,
       exclude = NULL,
@@ -336,7 +336,8 @@ center.grouped_df <- function(
       add_transform_class = FALSE,
       ...
     )
-  }
+  })
+  my_args$x <- .combine_groups(my_args$x, results, my_args$grps, my_args$select)
   # set back class, so data frame still works with dplyr
   attributes(my_args$x) <- my_args$info
   my_args$x

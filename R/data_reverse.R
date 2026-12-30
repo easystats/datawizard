@@ -245,8 +245,8 @@ reverse.grouped_df <- function(
   }
 
   x <- as.data.frame(x)
-  for (rows in grps) {
-    x[rows, ] <- reverse(
+  results <- lapply(grps, function(rows) {
+    reverse(
       x[rows, , drop = FALSE],
       select = select,
       exclude = exclude,
@@ -254,7 +254,8 @@ reverse.grouped_df <- function(
       append = FALSE, # need to set to FALSE here, else variable will be doubled
       ...
     )
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   attributes(x) <- utils::modifyList(info, attributes(x))
   x
