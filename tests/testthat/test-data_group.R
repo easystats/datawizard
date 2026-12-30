@@ -145,7 +145,8 @@ test_that("grouped data can change the type of variables", {
     x = c(8, 1, 7, 2, 6, 3, 5, 4),
     f = factor(c("lo", "mid", "hi", "hi", "lo", "lo", "mid", "hi")),
     s = c("1", "2", "3", "4", "5", "6", "7", "9"),
-    day = as.Date("2024-01-01") + c(1, 3, 4, 8, 9, 10, 2, 5)
+    day = as.Date("2024-01-01") + c(1, 3, 4, 8, 9, 10, 2, 5),
+    stringsAsFactors = FALSE
   )
   attr(d$f, "label") <- "Level"
   dg <- data_group(d, "g")
@@ -196,7 +197,11 @@ test_that("grouped data can change the type of variables", {
 })
 
 test_that("categorize() returns factors if a group has only missing values", {
-  d <- data.frame(g = c("a", "a", "b", "b", "b"), x = c(NA, NA, 3, 1, 2))
+  d <- data.frame(
+    g = c("a", "a", "b", "b", "b"),
+    x = c(NA, NA, 3, 1, 2),
+    stringsAsFactors = FALSE
+  )
   out <- categorize(
     data_group(d, "g"),
     select = "x",
@@ -210,7 +215,11 @@ test_that("categorize() returns factors if a group has only missing values", {
 })
 
 test_that("remove_na does not repeat or move rows of grouped data", {
-  d <- data.frame(g = rep(c("a", "b"), each = 4), x = c(1, 2, NA, NA, 5:8))
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 4),
+    x = c(1, 2, NA, NA, 5:8),
+    stringsAsFactors = FALSE
+  )
   dg <- data_group(d, "g")
   for (fun in list(standardize, center)) {
     expect_error(

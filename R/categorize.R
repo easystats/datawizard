@@ -191,7 +191,7 @@ categorize.numeric <- function(
   x <- stats::na.omit(x)
 
   # stop if all NA
-  if (!length(x)) {
+  if (length(x) == 0L) {
     if (isTRUE(verbose)) {
       insight::format_alert(
         "Variable contains only missing values. No recoding carried out."
