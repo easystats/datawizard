@@ -58,13 +58,12 @@ indicates the group- or cluster-ID. For cross-classified or nested designs,
 \code{by} can also identify two or more variables as group- or cluster-IDs. If
 the data is nested and should be treated as such, set \code{nested = TRUE}. Else,
 if \code{by} defines two or more variables and \code{nested = FALSE}, a cross-classified
-design is assumed. \code{demean()} and \code{degroup()} do not support designs that
-mix nested and cross-classified grouping. These forms of \code{by} stop with an
-error: a formula or a single string with both \code{+} and \code{/}, such as
-\code{~ C + A/B} or \code{"C + A/B"}, and a character vector of length two or more
-with an element that contains \code{/}, such as \code{c("C", "A/B")}, unless that
-element is the name of a column. For a formula, only the right-hand side
-is read.
+design is assumed. For designs that mix nested and cross-classified
+grouping, use a formula such as \code{~ C + A/B}, a string such as \code{"C + A/B"},
+or a character vector such as \code{c("C", "A/B")}, unless the element with \code{/}
+is the name of a column. Here, \code{C} is crossed with the nested chain \code{A/B}
+(\code{A} is the higher level). \code{nested} is ignored in this case. For a formula,
+only the right-hand side is read.
 
 For nested designs, \code{by} can be:
 \itemize{
@@ -290,10 +289,16 @@ equivalent to de-meaning of nested data structures from models with three or
 more levels. Set \code{nested = TRUE} to explicitly assume a nested design. For
 cross-classified designs, de-meaning is supposed to work for models like
 \code{y ~ x + (1|level3) + (1|level2)}, but \emph{not} for models like
-\code{y ~ x + (1|level3/level2)}. Designs that mix nested and cross-classified
-grouping are not supported. A \code{by} that combines \code{/} with \code{+}, or a vector
-of names in which one name contains \code{/} and is not a column name, gives an
-error.
+\code{y ~ x + (1|level3/level2)}.
+
+Designs that mix nested and cross-classified grouping, such as
+\code{y ~ x + (1|C) + (1|A/B)}, are de-meaned with \code{by = ~ C + A/B}. Each term
+in \code{by} is a group of one or more nested levels. For a nested term, each
+between component is the mean in its level minus the mean in the level
+above, as in nested designs. The within component is the value minus the
+mean in the lowest level of each term. With only crossed variables, or with
+one nested term, this gives the results described here and in the section
+on nested designs.
 
 For two crossed variables, J and K, \code{demean()} returns the three components
 of the fully cluster-mean-centered model in \emph{Guo et al. (2024)}, equation 4:
