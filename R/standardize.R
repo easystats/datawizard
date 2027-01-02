@@ -423,14 +423,9 @@ standardize.grouped_df <- function(
     cluster = cluster
   )
 
-  # create column(s) to store dw_transformer attributes
-  for (i in select) {
-    my_args$info$groups[[paste0("attr_", i)]] <- rep(NA, length(my_args$grps))
-  }
-
-  for (rows in seq_along(my_args$grps)) {
-    tmp <- standardize(
-      my_args$x[my_args$grps[[rows]], , drop = FALSE],
+  results <- lapply(my_args$grps, function(rows) {
+    standardize(
+      my_args$x[rows, , drop = FALSE],
       select = my_args$select,
       exclude = NULL,
       robust = robust,
@@ -446,15 +441,17 @@ standardize.grouped_df <- function(
       add_transform_class = FALSE,
       ...
     )
+  })
+  my_args$x <- .combine_groups(my_args$x, results, my_args$grps, my_args$select)
 
-    # store dw_transformer_attributes
-    for (i in select) {
-      my_args$info$groups[rows, paste0("attr_", i)][[
-        1
-      ]] <- list(unlist(attributes(tmp[[i]])))
-    }
-
-    my_args$x[my_args$grps[[rows]], ] <- tmp
+  # store dw_transformer attributes of each group
+  for (i in select) {
+    my_args$info$groups[[paste0("attr_", i)]] <- lapply(
+      results,
+      function(group_data) {
+        unlist(attributes(group_data[[i]]))
+      }
+    )
   }
 
   # last column of "groups" attributes must be called ".rows"

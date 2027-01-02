@@ -172,8 +172,8 @@ ranktransform.grouped_df <- function(
   )
 
   x <- as.data.frame(x)
-  for (rows in grps) {
-    x[rows, ] <- ranktransform(
+  results <- lapply(grps, function(rows) {
+    ranktransform(
       x[rows, , drop = FALSE],
       select = select,
       exclude = exclude,
@@ -183,7 +183,8 @@ ranktransform.grouped_df <- function(
       verbose = verbose,
       ...
     )
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   attributes(x) <- info
   x

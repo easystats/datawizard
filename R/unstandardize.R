@@ -250,7 +250,7 @@ unstandardize.grouped_df <- function(
     }
   }
 
-  for (rows in seq_along(grps)) {
+  results <- lapply(seq_along(grps), function(rows) {
     # get the dw_transformer attributes for this group
     raw_attrs <- unlist(info$groups[
       rows,
@@ -260,7 +260,7 @@ unstandardize.grouped_df <- function(
       names(raw_attrs) <- paste0("attr_", select, ".", names(raw_attrs))
     }
 
-    tmp <- unstandardise(
+    unstandardise(
       x[grps[[rows]], , drop = FALSE],
       center = center,
       scale = scale,
@@ -274,8 +274,8 @@ unstandardize.grouped_df <- function(
       verbose = verbose,
       grp_attr_dw = raw_attrs
     )
-    x[grps[[rows]], ] <- tmp
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   attributes(x) <- utils::modifyList(info, attributes(x))
   class(x) <- c("grouped_df", class(x))

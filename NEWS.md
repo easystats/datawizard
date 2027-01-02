@@ -11,6 +11,17 @@ NEW FUNCTIONS
 
 BUG FIXES
 
+* Functions for grouped data frames can now change the type of a variable.
+  `categorize()` with `labels` returns factors, before it returned numbers
+  without the labels. `standardize()` and `center()` with `force = TRUE`
+  return numbers for factors, character variables and dates. Before, they
+  returned missing values for factors, text for character variables, and wrong
+  dates.
+
+* `standardize()` and `center()` stop with a clear message if `remove_na` would
+  remove rows of a grouped data frame. Before, they repeated the remaining rows
+  of the group, or stopped with an unclear message.
+
 * `to_numeric()` on a character vector with negative numbers or missing values
   returned factor codes. For example, `to_numeric(c("-1", "2"))` returned
   `c(1, 2)` and `to_numeric(c("1", NA, "3"))` returned `c(1, NA, 2)`. Both now
@@ -73,6 +84,11 @@ BUG FIXES
 * `empty_rows()` now handles date-time (`POSIXct`) columns.
 
 CHANGES
+
+* `standardize()`, `center()`, `normalize()`, `rescale()`, `reverse()`,
+  `ranktransform()` and `categorize()` are faster for grouped data frames. With
+  2,000 groups, the time for `standardize()` decreased from 0.9 to 0.6 seconds
+  for 40,000 rows, and from 5.9 to 0.7 seconds for 400,000 rows.
 
 * `data_to_long()` runs about 5 times faster on a data frame with 100,000 rows,
   20 pivoted columns, and additional columns outside the pivot.

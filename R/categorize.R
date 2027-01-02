@@ -191,7 +191,7 @@ categorize.numeric <- function(
   x <- stats::na.omit(x)
 
   # stop if all NA
-  if (!length(x)) {
+  if (length(x) == 0L) {
     if (isTRUE(verbose)) {
       insight::format_alert(
         "Variable contains only missing values. No recoding carried out."
@@ -357,8 +357,8 @@ categorize.grouped_df <- function(
   }
 
   x <- as.data.frame(x)
-  for (rows in grps) {
-    x[rows, ] <- categorize(
+  results <- lapply(grps, function(rows) {
+    categorize(
       x[rows, , drop = FALSE],
       split = split,
       n_groups = n_groups,
@@ -373,7 +373,8 @@ categorize.grouped_df <- function(
       verbose = verbose,
       ...
     )
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   x <- .replace_attrs(x, attr_data)
   x

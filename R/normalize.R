@@ -231,14 +231,9 @@ normalize.grouped_df <- function(
 
   x <- as.data.frame(x)
 
-  # create column(s) to store dw_transformer attributes
-  for (i in select) {
-    info$groups[[paste0("attr_", i)]] <- rep(NA, length(grps))
-  }
-
-  for (rows in seq_along(grps)) {
-    tmp <- normalize(
-      x[grps[[rows]], , drop = FALSE],
+  results <- lapply(grps, function(rows) {
+    normalize(
+      x[rows, , drop = FALSE],
       select = select,
       exclude = exclude,
       include_bounds = include_bounds,
@@ -247,15 +242,14 @@ normalize.grouped_df <- function(
       add_transform_class = FALSE,
       ...
     )
+  })
+  x <- .combine_groups(x, results, grps, select)
 
-    # store dw_transformer_attributes
-    for (i in select) {
-      info$groups[rows, paste0("attr_", i)][[1]] <- list(unlist(attributes(tmp[[
-        i
-      ]])))
-    }
-
-    x[grps[[rows]], ] <- tmp
+  # store dw_transformer attributes of each group
+  for (i in select) {
+    info$groups[[paste0("attr_", i)]] <- lapply(results, function(group_data) {
+      unlist(attributes(group_data[[i]]))
+    })
   }
 
   # last column of "groups" attributes must be called ".rows"

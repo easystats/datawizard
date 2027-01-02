@@ -219,8 +219,8 @@ rescale.grouped_df <- function(
   }
 
   x <- as.data.frame(x)
-  for (rows in grps) {
-    x[rows, ] <- rescale(
+  results <- lapply(grps, function(rows) {
+    rescale(
       x[rows, , drop = FALSE],
       select = select,
       exclude = exclude,
@@ -232,7 +232,8 @@ rescale.grouped_df <- function(
       add_transform_class = FALSE,
       ...
     )
-  }
+  })
+  x <- .combine_groups(x, results, grps, select)
   # set back class, so data frame still works with dplyr
   attributes(x) <- utils::modifyList(info, attributes(x))
   x
