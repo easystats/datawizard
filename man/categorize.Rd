@@ -173,8 +173,9 @@ and 6.33 (see \code{quantile(1:9, probs = c(1/3, 2/3))}), which means that value
 from 1 to 3 belong to the first interval and are recoded into 1 (because
 the next interval starts at 3.67), 4 to 6 into 2 and 7 to 9 into 3.
 
-The opposite behaviour can be achieved using \code{breaks = "inclusive"}, in which
-case
+With \code{breaks = "inclusive"}, a value equal to an internal break belongs to
+the lower interval, as in \code{\link[=cut]{cut()}} with \code{right = TRUE}. For \code{1:9} split at the
+median, the first group contains 1 to 5 and the second contains 6 to 9.
 }
 
 \section{Recoding into groups with equal size or range}{
@@ -207,6 +208,13 @@ table(x)
 
 # by default, at median
 table(categorize(x))
+
+# compare which group contains a value equal to the break
+cbind(
+  value = 1:9,
+  exclusive = categorize(1:9, split = 5, breaks = "exclusive"),
+  inclusive = categorize(1:9, split = 5, breaks = "inclusive")
+)
 
 # into 3 groups, based on distribution (quantiles)
 table(categorize(x, split = "quantile", n_groups = 3))

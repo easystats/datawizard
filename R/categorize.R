@@ -71,8 +71,9 @@
 #' from 1 to 3 belong to the first interval and are recoded into 1 (because
 #' the next interval starts at 3.67), 4 to 6 into 2 and 7 to 9 into 3.
 #'
-#' The opposite behaviour can be achieved using `breaks = "inclusive"`, in which
-#' case
+#' With `breaks = "inclusive"`, a value equal to an internal break belongs to
+#' the lower interval, as in [cut()] with `right = TRUE`. For `1:9` split at the
+#' median, the first group contains 1 to 5 and the second contains 6 to 9.
 #'
 #' # Recoding into groups with equal size or range
 #'
@@ -99,6 +100,13 @@
 #'
 #' # by default, at median
 #' table(categorize(x))
+#'
+#' # compare which group contains a value equal to the break
+#' cbind(
+#'   value = 1:9,
+#'   exclusive = categorize(1:9, split = 5, breaks = "exclusive"),
+#'   inclusive = categorize(1:9, split = 5, breaks = "inclusive")
+#' )
 #'
 #' # into 3 groups, based on distribution (quantiles)
 #' table(categorize(x, split = "quantile", n_groups = 3))
