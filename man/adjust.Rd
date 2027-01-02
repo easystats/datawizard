@@ -10,6 +10,7 @@ adjust(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -25,6 +26,7 @@ data_adjust(
   effect = NULL,
   select = is.numeric,
   exclude = NULL,
+  design = NULL,
   multilevel = FALSE,
   additive = FALSE,
   bayesian = FALSE,
@@ -84,6 +86,19 @@ will just return \code{"Species"}.}
 from \code{exclude} will be excluded instead of selected. If \code{NULL} (the default),
 excludes no columns.}
 
+\item{design}{Character vector (or formula) of column names that are included
+in the model, but whose effect is not removed from the adjusted variables.
+The model is fitted with \code{effect} and \code{design}, then the contribution of
+the \code{design} terms is added back to the residuals. Numeric predictors are
+centered on the rows used by the fit, and categorical predictors use sum
+contrasts by default in linear models. You can override the contrast for
+a predictor by naming it in the \code{contrasts} list. This gives the same result
+as setting the coefficients of the \code{design} terms to zero in that
+parameterization.
+\code{design} is not supported with
+\code{additive = TRUE} or \code{bayesian = TRUE}, and with \code{multilevel = TRUE}
+it must contain numeric columns only.}
+
 \item{multilevel}{If \code{TRUE}, the factors are included as random factors.
 Else, if \code{FALSE} (default), they are included as fixed effects in the
 simple regression model.}
@@ -95,7 +110,7 @@ effects.}
 \item{bayesian}{If \code{TRUE}, the models are fitted under the Bayesian framework
 using \code{rstanarm}.}
 
-\item{keep_intercept}{If \code{FALSE} (default), the intercept of the model is
+\item{keep_intercept}{If \code{TRUE}, the intercept of the model is
 re-added. This avoids the centering around 0 that happens by default
 when regressing out another variable (see the examples below for a
 visual representation of this).}
@@ -132,9 +147,32 @@ factors as random effects in mixed models (multilevel partialization),
 continuous variables as smooth terms in general additive models (non-linear
 partialization) and/or fitting these models under a Bayesian framework. The
 values returned by this function are the residuals of the regression models.
-Note that a regular correlation between two "adjusted" variables is
-equivalent to the partial correlation between them.
+In an unweighted linear model without \code{design}, the correlation between
+two adjusted variables equals their partial correlation when both fits use
+the same predictors and observations.
 }
+\section{Published support for \code{design}}{
+
+With \code{design}, the adjusted values are the residuals of the model plus the
+centered contribution of the \code{design} terms.
+\itemize{
+\item One numeric \code{design} column in a linear model: the adjusted values are the
+partial residuals of this column plus a constant (Fox and Weisberg, 2018).
+\item Categorical \code{effect} and \code{design} columns in a linear model: Nygaard et al.
+(2016) describe and evaluate this adjustment for batch effects. It keeps the
+differences between groups. Later tests on the adjusted values ignore the
+uncertainty of the removed effects. If the groups are not balanced across
+the levels of \code{effect}, these tests are overconfident.
+\item \code{multilevel = TRUE}: the adjusted values are the partial residuals of the
+\code{design} columns, given the predicted random effects, plus a constant.
+Breheny and Burchett (2017) show them for a fixed effect of a mixed model.
+}
+
+The first and the last source describe partial residuals as a tool for plots
+and model diagnostics. For estimates and tests, include all predictors in one
+model.
+}
+
 \examples{
 \dontshow{if (all(insight::check_if_installed(c("bayestestR", "rstanarm", "gamm4"), quietly = TRUE))) withAutoprint(\{ # examplesIf}
 adjusted_all <- adjust(attitude)
@@ -169,4 +207,22 @@ abline(lm(V2 ~ V1, data = adjusted), col = "green")
 points(adjusted_icpt$V1, adjusted_icpt$V2, pch = 19, col = "red")
 abline(lm(V2 ~ V1, data = adjusted_icpt), col = "red")
 \dontshow{\}) # examplesIf}
+}
+\references{
+\itemize{
+\item Breheny, P., and Burchett, W. (2017). Visualization of regression models
+using visreg. The R Journal, 9(2), 56-71. \doi{10.32614/RJ-2017-046}
+\item Fox, J., and Weisberg, S. (2018). Visualizing fit and lack of fit in complex
+regression models with predictor effect plots and partial residuals. Journal
+of Statistical Software, 87(9), 1-27. \doi{10.18637/jss.v087.i09}
+\item Nygaard, V., Rødland, E. A., and Hovig, E. (2016). Methods that remove batch
+effects while retaining group differences may lead to exaggerated confidence
+in downstream analyses. Biostatistics, 17(1), 29-39.
+\doi{10.1093/biostatistics/kxv027}
+}
+}
+\seealso{
+\code{limma::removeBatchEffect()} also uses a
+\href{https://bioc.r-universe.dev/limma/doc/manual.html#removeBatchEffect}{design matrix to retain effects}
+during adjustment.
 }
