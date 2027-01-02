@@ -83,6 +83,11 @@ CHANGES
 * `to_numeric()` on character vectors is faster when the vector has many
   repeated values, because it parses each distinct value once.
 
+CHANGES
+
+* The README now lists the functions in a table and links to the JOSS paper,
+  the reference page, and the vignettes, instead of repeating examples (#271).
+
 # datawizard 1.5.0
 
 BREAKING CHANGES
