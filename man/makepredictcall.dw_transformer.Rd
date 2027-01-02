@@ -49,5 +49,8 @@ model.frame(delete.response(terms(m5)), data = newdata)
 }
 \seealso{
 \code{\link[stats:makepredictcall]{stats::makepredictcall()}}
+
+Other datawizard-transformers:
+\code{\link[=makepredictcall.dw_categorize]{makepredictcall.dw_categorize()}}
 }
 \concept{datawizard-transformers}
