@@ -130,7 +130,7 @@ assign_labels.numeric <- function(x, variable = NULL, values = NULL, ...) {
       if (length(values)) {
         # we need to switch names and values
         value_labels <- stats::setNames(
-          coerce_to_numeric(names(values)),
+          maybe_to_numeric(names(values)),
           values
         )
       }
