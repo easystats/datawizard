@@ -1,5 +1,10 @@
 # datawizard (development)
 
+CHANGES
+
+* New vignette "Cleaning a real-world dataset: World Bank population data", a
+  worked example of filtering, reshaping, selecting, renaming, relocating, and
+  summarising a messy dataset with `{datawizard}` functions (#90).
 NEW FUNCTIONS
 
 * New function `rake_weights()` uses iterative proportional fitting to match
